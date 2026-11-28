@@ -186,6 +186,14 @@ export interface AdminBenefit extends PortalBenefit {
   business_name: string;
 }
 
+/** Lo que el admin escribe al crear/editar un beneficio (queda aprobado). */
+export interface AdminBenefitPayload {
+  percentage: number;
+  conditions: string;
+  valid_from: string | null;
+  valid_until: string | null;
+}
+
 export interface MembershipRow {
   id: number;
   first_name: string;

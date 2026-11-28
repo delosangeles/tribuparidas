@@ -1,4 +1,4 @@
-import type { Business, BusinessFormPayload, BusinessImage, Paginated } from "~/types";
+import type { AdminEvent, Business, BusinessFormPayload, BusinessImage, Paginated } from "~/types";
 import { toFormData } from "./utils";
 
 export const businessService = {
@@ -63,6 +63,12 @@ export const businessService = {
     return useApi().post<Business>("/admin/businesses/", toFormData(payload), {
       headers: { "Content-Type": "multipart/form-data" },
     });
+  },
+  adminEvents() {
+    return useApi().get<AdminEvent[]>("/admin/events/");
+  },
+  adminRemove(id: number) {
+    return useApi().delete(`/admin/businesses/${id}/`);
   },
   adminUpdate(id: number, payload: Partial<BusinessFormPayload> & { status?: string }) {
     return useApi().patch<Business>(`/admin/businesses/${id}/`, toFormData(payload), {

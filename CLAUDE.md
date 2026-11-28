@@ -9,6 +9,7 @@ Cada vez que se cree un **módulo nuevo** (app de backend + sección visible en 
 4. **Tests:** fixture autouse que activa el flag (los demás tests asumen "ya lanzado") y tests de que antes del lanzamiento un usuario normal no ve nada y el admin sí.
 5. Módulos existentes con flag: `blog_module`, `festejos_module`, `portal_module` (portal de emprendimientos y Mi tarjeta; `apps/portal`, `is_portal_module_live()` en `apps/portal/services.py`, permiso `PortalModuleLive`).
    - `alimentacion_module` (Alimentación Complementaria; `apps/alimentacion`, `is_alimentacion_module_live()` en `services.py`, permiso `AlimentacionModuleLive`, `isAlimentacionLive` en el store, middleware `alimentacion.ts`). Con el flag apagado la API responde 404 (salvo al equipo del módulo) y el menú muestra «¡Próximamente!».
+   - `events_module` (Eventos: talleres y festivales; `apps/events`). Por ahora solo existe la base admin (modelos, comando `importar_inscritos_evento`, etiquetas en la lista de emprendimientos); el plan está en `docs/MODULO_EVENTOS.md`.
 6. Si el módulo no debe ocultarse, dejarlo explícito en `docs/HISTORIAL.md`.
 7. Si lo administran madrinas, sumar su clave a `ModuleAccess.Module`, a `AdminModule` (frontend), a `MODULES` de `pages/admin/madrinas.vue`, a `MODULE_ROUTES` de `middleware/admin.ts` y al `AdminSidebar`.
 

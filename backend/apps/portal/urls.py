@@ -6,6 +6,7 @@ from .views import (
     AdminBusinessOwnerViewSet,
     AdminMembershipViewSet,
     CardVisitView,
+    ContactClickView,
     MyCardConsentView,
     MyCardView,
     MyNoticesReadView,
@@ -73,6 +74,7 @@ urlpatterns = [
     path("me/notices/read/", MyNoticesReadView.as_view(), name="me-notices-read"),
     path("me/request-member-conversion/", RequestMemberConversionView.as_view(), name="me-request-conversion"),
     path("businesses/<int:business_id>/card-visit/", CardVisitView.as_view(), name="business-card-visit"),
+    path("businesses/<int:business_id>/contact-click/", ContactClickView.as_view(), name="business-contact-click"),
     path("auth/register-portal/", PortalRegisterView.as_view(), name="auth-register-portal"),
     *admin_router.urls,
 ]

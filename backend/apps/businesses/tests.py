@@ -123,3 +123,21 @@ def test_approve_business_writes_activity_log(api, owner, category):
     api.force_authenticate(user=admin)
     api.patch(f"/api/admin/businesses/{business.id}/approve/")
     assert ActivityLog.objects.filter(action="business_approved", object_id=business.id).exists()
+
+
+def test_admin_can_delete_business_and_it_is_logged(api, owner, category):
+    admin = User.objects.create_superuser(email="admin-del@example.com", password="ClaveSegura123")
+    business = Business.objects.create(owner=owner, name="Para Borrar", category=category, city="Cali", department="Valle")
+    api.force_authenticate(user=admin)
+    response = api.delete(f"/api/admin/businesses/{business.id}/")
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert not Business.objects.filter(pk=business.id).exists()
+    log = ActivityLog.objects.get(action="business_deleted_by_admin")
+    assert "Para Borrar" in log.description and log.actor == admin
+
+
+def test_non_admin_cannot_delete_business_from_admin_api(api, owner, category):
+    business = Business.objects.create(owner=owner, name="No Borrar", category=category, city="Cali", department="Valle")
+    api.force_authenticate(user=owner)
+    assert api.delete(f"/api/admin/businesses/{business.id}/").status_code == status.HTTP_403_FORBIDDEN
+    assert Business.objects.filter(pk=business.id).exists()

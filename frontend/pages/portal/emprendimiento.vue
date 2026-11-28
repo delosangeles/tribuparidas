@@ -27,6 +27,17 @@ usePortalBusiness(async (id) => {
   });
 });
 
+// El logo se sube apenas se elige (PATCH multipart) y queda en el historial.
+async function uploadLogo(file: File) {
+  if (!business.value) throw new Error("Sin emprendimiento");
+  const payload = new FormData();
+  payload.append("logo", file);
+  const { data } = await portalService.updateBusiness(business.value.id, payload);
+  business.value = { ...business.value, logo: data.logo };
+  message.value = "Logo actualizado.";
+  return data.logo || "";
+}
+
 async function save() {
   if (!business.value) return;
   saving.value = true;
@@ -54,6 +65,11 @@ async function save() {
     </header>
 
     <form v-if="business" class="card grid gap-4 p-5 sm:grid-cols-2" @submit.prevent="save">
+      <div class="sm:col-span-2">
+        <p class="mb-2 text-sm font-medium text-ink">Logo</p>
+        <ImageUploader :model-value="business.logo" shape="circle" label="Subir logo" :upload-fn="uploadLogo" />
+        <p class="mt-1 text-xs text-muted">Toca el logo para cambiarlo. Se guarda de inmediato.</p>
+      </div>
       <label class="sm:col-span-2"><span class="text-sm font-medium text-ink">Nombre</span><input v-model="form.name" required class="field mt-1" /></label>
       <label class="sm:col-span-2"><span class="text-sm font-medium text-ink">Descripción</span><textarea v-model="form.description" rows="4" class="field mt-1" /></label>
       <label>

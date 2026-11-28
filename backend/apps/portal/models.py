@@ -108,6 +108,29 @@ class CardVisit(models.Model):
         indexes = [models.Index(fields=["business", "created_at"])]
 
 
+class ContactClick(models.Model):
+    """Alguien tocó un botón de contacto de la tarjeta pública (WhatsApp,
+    Instagram, Facebook, web). Mide intención de compra, no solo visitas."""
+
+    class Channel(models.TextChoices):
+        WHATSAPP = "whatsapp", "WhatsApp"
+        INSTAGRAM = "instagram", "Instagram"
+        FACEBOOK = "facebook", "Facebook"
+        WEBSITE = "website", "Sitio web"
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="contact_clicks")
+    channel = models.CharField(max_length=10, choices=Channel.choices)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="contact_clicks"
+    )
+    session_id = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["business", "created_at"])]
+
+
 class DiscountRedemption(models.Model):
     """Descuento aplicado. `local_date` (día de Bogotá) con la restricción
     única garantiza a nivel de base de datos "una vez al día" aun con

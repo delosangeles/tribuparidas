@@ -1,5 +1,6 @@
 import type {
   AdminBenefit,
+  AdminBenefitPayload,
   BusinessOwnerRow,
   MembershipRow,
   MemberNotice,
@@ -140,6 +141,9 @@ export const portalService = {
   recordVisit(businessId: number, sessionId: string) {
     return useApi().post(`/businesses/${businessId}/card-visit/`, { session_id: sessionId });
   },
+  recordContactClick(businessId: number, channel: "whatsapp" | "instagram" | "facebook" | "website", sessionId: string) {
+    return useApi().post(`/businesses/${businessId}/contact-click/`, { channel, session_id: sessionId });
+  },
 
   // ---- Cuentas
   /** Alta en un solo paso: persona + emprendimiento (campos con prefijo `business_`, con logo). Devuelve la sesión iniciada. */
@@ -177,6 +181,15 @@ export const portalService = {
   },
   adminRejectBenefit(id: number) {
     return useApi().post<AdminBenefit>(`/admin/benefits/${id}/reject/`);
+  },
+  adminCreateBenefit(payload: AdminBenefitPayload & { business: number }) {
+    return useApi().post<AdminBenefit>("/admin/benefits/", payload);
+  },
+  adminUpdateBenefit(id: number, payload: AdminBenefitPayload) {
+    return useApi().patch<AdminBenefit>(`/admin/benefits/${id}/`, payload);
+  },
+  adminDeleteBenefit(id: number) {
+    return useApi().delete(`/admin/benefits/${id}/`);
   },
   adminMemberships(params: Record<string, unknown> = {}) {
     return useApi().get<Paginated<MembershipRow>>("/admin/memberships/", { params });

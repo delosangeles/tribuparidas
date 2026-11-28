@@ -72,6 +72,18 @@ onMounted(async () => {
   portalService.recordVisit(business.value.id, sessionId).catch(() => {});
 });
 
+// Clics en WhatsApp/Instagram/Facebook/web: miden intención de compra (estadísticas).
+function trackContact(channel: "whatsapp" | "instagram" | "facebook" | "website") {
+  if (!business.value) return;
+  let sessionId = "";
+  try {
+    sessionId = sessionStorage.getItem("tp_session_id") || "";
+  } catch {
+    // sin sessionStorage
+  }
+  portalService.recordContactClick(business.value.id, channel, sessionId).catch(() => {});
+}
+
 const newQuestion = ref("");
 const askingQuestion = ref(false);
 const questionError = ref("");
@@ -161,10 +173,10 @@ function shareBusiness() {
           <div class="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
             <span class="inline-flex items-center gap-1"><AppIcon name="location" :size="14" />{{ business.city }}</span>
             <span v-if="business.home_delivery" class="inline-flex items-center gap-1"><AppIcon name="check-circle" :size="14" />Domicilio</span>
-            <a v-if="business.instagram" :href="`https://instagram.com/${business.instagram.replace('@','')}`" target="_blank" class="inline-flex items-center gap-1 hover:text-gold">
+            <a v-if="business.instagram" :href="`https://instagram.com/${business.instagram.replace('@','')}`" target="_blank" @click="trackContact('instagram')" class="inline-flex items-center gap-1 hover:text-gold">
               <AppIcon name="instagram" :size="14" />@{{ business.instagram.replace('@','') }}
             </a>
-            <a v-if="business.whatsapp" :href="`https://wa.me/${business.whatsapp.replace(/\\D/g,'')}`" target="_blank" class="inline-flex items-center gap-1 text-emerald-600 hover:underline">
+            <a v-if="business.whatsapp" :href="`https://wa.me/${business.whatsapp.replace(/\\D/g,'')}`" target="_blank" @click="trackContact('whatsapp')" class="inline-flex items-center gap-1 text-emerald-600 hover:underline">
               <AppIcon name="whatsapp" :size="14" />{{ business.whatsapp }}
             </a>
           </div>
@@ -245,7 +257,7 @@ function shareBusiness() {
             <div v-if="business.opening_hours" class="flex gap-2"><dt class="w-32 shrink-0 text-muted">Horario</dt><dd class="text-ink">{{ business.opening_hours }}</dd></div>
             <div class="flex gap-2"><dt class="w-32 shrink-0 text-muted">Domicilio</dt><dd class="text-ink">{{ business.home_delivery ? "Sí" : "No" }}</dd></div>
             <div v-if="business.responsible_name" class="flex gap-2"><dt class="w-32 shrink-0 text-muted">Responsable</dt><dd class="text-ink">{{ business.responsible_name }}</dd></div>
-            <div v-if="business.website" class="flex gap-2"><dt class="w-32 shrink-0 text-muted">Web</dt><dd><a :href="business.website" target="_blank" class="text-gold hover:underline">{{ business.website }}</a></dd></div>
+            <div v-if="business.website" class="flex gap-2"><dt class="w-32 shrink-0 text-muted">Web</dt><dd><a :href="business.website" target="_blank" @click="trackContact('website')" class="text-gold hover:underline">{{ business.website }}</a></dd></div>
           </dl>
         </div>
 
@@ -299,13 +311,13 @@ function shareBusiness() {
         <div class="card p-4">
           <p class="text-sm font-semibold text-ink">Contacto</p>
           <div class="mt-3 space-y-2 text-sm">
-            <a v-if="business.whatsapp" :href="`https://wa.me/${business.whatsapp.replace(/\\D/g,'')}`" target="_blank" class="btn-primary w-full">
+            <a v-if="business.whatsapp" :href="`https://wa.me/${business.whatsapp.replace(/\\D/g,'')}`" target="_blank" @click="trackContact('whatsapp')" class="btn-primary w-full">
               <AppIcon name="whatsapp" :size="16" /> Enviar mensaje
             </a>
-            <a v-if="business.facebook" :href="business.facebook" target="_blank" class="flex items-center gap-2 text-muted hover:text-gold">
+            <a v-if="business.facebook" :href="business.facebook" target="_blank" @click="trackContact('facebook')" class="flex items-center gap-2 text-muted hover:text-gold">
               <AppIcon name="facebook" :size="16" /> Facebook
             </a>
-            <a v-if="business.website" :href="business.website" target="_blank" class="flex items-center gap-2 text-muted hover:text-gold">
+            <a v-if="business.website" :href="business.website" target="_blank" @click="trackContact('website')" class="flex items-center gap-2 text-muted hover:text-gold">
               <AppIcon name="globe" :size="16" /> Sitio web
             </a>
           </div>

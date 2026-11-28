@@ -325,3 +325,27 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - **Portal → Escanear:** con el ajuste activo aparece el botón «Aplicar descuento a cliente externo», que pide solo nombre y apellido y aplica el beneficio vigente del emprendimiento. Lo pueden usar dueñas y vendedoras.
 - **Backend:** modelo `ExternalRedemption` (migración `portal/0004`), `POST /portal/businesses/<id>/redeem/external/` (`RedeemExternalView`, con `PortalBusinessMixin`). Responde 403 `external_disabled` si el ajuste está apagado y exige emprendimiento aprobado y beneficio vigente. Sin tope diario (no hay cuenta que identificar). Queda en el registro de actividad (`external_discount_redeemed`) y se cuenta aparte en Estadísticas (`external_redemptions`).
 - Sin FeatureFlag propio: no es un módulo nuevo, es un ajuste del portal ya lanzado. Requiere `migrate`. Sin desplegar.
+
+## 2026-11-27
+
+### Portal: la dueña puede cambiar el logo de su emprendimiento
+- `/portal/emprendimiento` no tenía campo de logo (se podía editar todo menos el logo). Se agregó `ImageUploader` circular que sube el logo apenas se elige (PATCH multipart a `/portal/businesses/<id>/`, que ya aceptaba `logo`); queda en el historial (`log_change`) como cualquier cambio.
+- Archivos: `frontend/pages/portal/emprendimiento.vue`; test `test_owner_can_change_logo_from_portal` en `apps/portal/tests.py` (83 pasan en `portal`, SQLite).
+
+### Login: «¿Olvidaste tu contraseña?» ofrece escribir por WhatsApp
+- Tras avisar al equipo, aparece el botón «Escribir por WhatsApp» al número de **Admin → Ajustes** (`access_whatsapp`), con el mensaje ya redactado: quiere cambiar la contraseña + su correo. Sin número configurado, no aparece.
+- Archivos: `frontend/utils/whatsapp.ts` (`passwordResetWhatsappMessage/Url`), `frontend/pages/login.vue`, test `frontend/tests/utils/whatsapp.test.ts`.
+- Sin desplegar (solo frontend + test backend).
+
+### Admin: eliminar emprendimientos y gestionar beneficios
+- **Emprendimientos** (`/admin/businesses`): botón **Eliminar** con confirmación. Es un borrado definitivo, que se lleva imágenes, beneficio, accesos al portal, visitas, descuentos, reseñas y preguntas. Queda en el registro de actividad (`business_deleted_by_admin`). Para solo ocultarlo, se usa «Rechazar».
+- **Beneficios** (`/admin/duenas` → Beneficios): **Nuevo beneficio** (buscar emprendimiento), **Editar** y **Eliminar**, además de **buscador** y **paginador** (20 por página). El contador de pendientes cuenta el total, no solo la página. Lo que crea o edita el admin queda **aprobado** de una vez. Un emprendimiento tiene un solo beneficio, así que si ya tiene uno se edita o se elimina. Eliminarlo no borra los descuentos ya aplicados. Todo queda en el historial del emprendimiento y en actividad.
+- Backend: `AdminBenefitViewSet` pasa a `ModelViewSet` y `AdminBenefitSerializer` acepta `business` solo al crear. Se agregó `delete` en `AdminBusinessViewSet`. Tests: `test_admin_creates_edits_and_deletes_benefit` y `test_admin_can_delete_business_and_it_is_logged`.
+
+### Base del módulo de Eventos + etiquetas en la lista de emprendimientos + datos para estadísticas
+- Nueva app **`apps/events`** (`Event`, `EventParticipant`, migración `events/0001`), comando **`importar_inscritos_evento`** (cruce por nombre y WhatsApp, idempotente, `--dry-run`), `GET /api/admin/events/` y flag **`events_module`** (`core/0010`, apagado: todavía no hay nada visible para usuarias). Plan completo en `docs/MODULO_EVENTOS.md`.
+- **Lista de emprendimientos del admin:** etiqueta del evento (ej. «Fest»), etiqueta **«Sin dueña»** (enlaza a `/admin/duenas`), filtro «Sin dueña» y selector de evento (`?has_owner=false`, `?event=<id>`).
+- **Datos nuevos para estadísticas:** `portal.ContactClick` (clics en WhatsApp/Instagram/Facebook/web de la tarjeta pública, `POST /api/businesses/<id>/contact-click/`, migración `portal/0005`) y `User.signup_source` (origen `?ref=`/`?utm_source=` al registrarse, first-touch en `localStorage`; `plugins/signup-source.client.ts`, `utils/signupSource.ts`; migración `users/0011`).
+- Tests: `apps/events/tests.py`, `frontend/tests/utils/signupSource.test.ts`.
+- **Al desplegar:** `migrate` (core 0010, events 0001, portal 0005, users 0011) y luego cargar la lista del fest (ver `docs/MODULO_EVENTOS.md`).
+- Nota de pruebas: `apps/core/tests.py::…analytics…` falla en SQLite también sin estos cambios (ordenamiento de `last_pages`). Hay que verificarlo en Postgres.

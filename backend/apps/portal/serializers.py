@@ -118,9 +118,25 @@ class PublicBenefitSerializer(serializers.ModelSerializer):
 class AdminBenefitSerializer(BenefitSerializer):
     business_name = serializers.CharField(source="business.name", read_only=True)
     business_id = serializers.IntegerField(read_only=True)
+    # Solo al crear: a qué emprendimiento pertenece (no se puede mover después).
+    business = serializers.PrimaryKeyRelatedField(queryset=Business.objects.all(), write_only=True, required=False)
 
     class Meta(BenefitSerializer.Meta):
-        fields = BenefitSerializer.Meta.fields + ["business_id", "business_name"]
+        fields = BenefitSerializer.Meta.fields + ["business", "business_id", "business_name"]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is not None:
+            attrs.pop("business", None)
+            return attrs
+        business = attrs.get("business")
+        if business is None:
+            raise serializers.ValidationError({"business": "Elige el emprendimiento."})
+        if BusinessBenefit.objects.filter(business=business).exists():
+            raise serializers.ValidationError(
+                {"business": "Este emprendimiento ya tiene un beneficio: edítalo o elimínalo primero."}
+            )
+        return attrs
 
 
 class ChangeLogSerializer(serializers.ModelSerializer):

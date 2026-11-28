@@ -37,7 +37,7 @@ export interface RegisterResponse {
 export const authService = {
   // No hay auto-login: la cuenta queda inactiva hasta que un admin la aprueba.
   register(
-    payload: { email: string; password: string; first_name: string; last_name: string; whatsapp: string; document_id: string } & ProfilePayload
+    payload: { email: string; password: string; first_name: string; last_name: string; whatsapp: string; document_id: string; signup_source?: string } & ProfilePayload
   ) {
     return useApi().post<RegisterResponse>("/auth/register/", payload);
   },

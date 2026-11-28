@@ -53,6 +53,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # queda "pendiente de revisar" para el equipo admin hasta que confirmen que
     # pertenece al grupo de WhatsApp (o la quiten). No bloquea el acceso.
     needs_review = models.BooleanField(default=False)
+    # De dónde llegó al registrarse (?ref= o utm_source del enlace/QR; ej.
+    # "fest-2026-11"). Sirve para medir eventos y campañas. Vacío = directo.
+    signup_source = models.CharField(max_length=60, blank=True, default="")
     is_staff = models.BooleanField(default=False)
     # Fecha de cumpleaños de la madre (festejos). Opcional a nivel de base de
     # datos para no romper usuarias existentes; la API la exige al registrarse.

@@ -16,3 +16,18 @@ export function reviewWhatsappUrl(number: string, businessName: string, personNa
   if (!digits) return "";
   return `https://wa.me/${digits}?text=${encodeURIComponent(reviewWhatsappMessage(businessName, personName, email))}`;
 }
+
+/** Mensaje predeterminado para pedirle al equipo el cambio de contraseña. */
+export function passwordResetWhatsappMessage(email: string): string {
+  return (
+    "Hola, quiero hacer el cambio de contraseña de mi cuenta en Tribu Paridas. " +
+    `Mi correo registrado es ${email.trim()}.`
+  );
+}
+
+/** wa.me para pedir el cambio de contraseña; "" si no hay número configurado. */
+export function passwordResetWhatsappUrl(number: string, email: string): string {
+  const digits = (number || "").replace(/\D/g, "");
+  if (!digits) return "";
+  return `https://wa.me/${digits}?text=${encodeURIComponent(passwordResetWhatsappMessage(email))}`;
+}

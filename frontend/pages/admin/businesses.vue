@@ -1,11 +1,19 @@
 <script setup lang="ts">
 import { businessService } from "~/services/business.service";
-import type { Business, BusinessStatus } from "~/types";
+import type { AdminEvent, Business, BusinessStatus } from "~/types";
 
 definePageMeta({ layout: "admin", middleware: "admin" });
 
 const search = ref("");
 const statusFilter = ref<BusinessStatus | "">("");
+const eventFilter = ref<number | "">("");
+const noOwnerOnly = ref(false);
+const events = ref<AdminEvent[]>([]);
+try {
+  events.value = (await businessService.adminEvents()).data;
+} catch {
+  // sin eventos: no se muestra el filtro
+}
 const page = ref(1);
 const loading = ref(false);
 const businesses = ref<Business[]>([]);
@@ -23,6 +31,8 @@ async function load() {
     const { data } = await businessService.adminList({
       search: search.value || undefined,
       status: statusFilter.value || undefined,
+      event: eventFilter.value || undefined,
+      has_owner: noOwnerOnly.value ? "false" : undefined,
       page: page.value,
       ordering: "-created_at",
     });
@@ -34,7 +44,7 @@ async function load() {
 }
 await load();
 
-watch([search, statusFilter], () => {
+watch([search, statusFilter, eventFilter, noOwnerOnly], () => {
   page.value = 1;
   load();
 });
@@ -54,6 +64,27 @@ async function reject(business: Business) {
   try {
     await businessService.reject(business.id);
     business.status = "rejected";
+  } finally {
+    actingId.value = null;
+  }
+}
+
+async function remove(business: Business) {
+  const confirmed = window.confirm(
+    `¿Eliminar «${business.name}» para siempre?
+
+` +
+      "Se borran también sus imágenes, beneficio, accesos al portal, visitas, descuentos aplicados, reseñas y preguntas. " +
+      "No se puede deshacer. Si solo quieres ocultarlo, usa «Rechazar»."
+  );
+  if (!confirmed) return;
+  actingId.value = business.id;
+  try {
+    await businessService.adminRemove(business.id);
+    if (editing.value?.id === business.id) showForm.value = false;
+    await load();
+  } catch (err) {
+    window.alert(useErrorMessage(err));
   } finally {
     actingId.value = null;
   }
@@ -100,7 +131,7 @@ async function handleSubmit(payload: any) {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-ink">Emprendimientos</h1>
-        <p class="mt-1 text-sm text-muted">Aprueba, rechaza, edita o agrega emprendimientos directamente.</p>
+        <p class="mt-1 text-sm text-muted">Aprueba, rechaza, edita, agrega o elimina emprendimientos directamente.</p>
       </div>
       <button class="btn-primary" @click="openCreate"><AppIcon name="plus" :size="16" /> Nuevo emprendimiento</button>
     </div>
@@ -128,6 +159,12 @@ async function handleSubmit(payload: any) {
       <button class="btn-outline" :class="statusFilter === 'pending' && '!border-gold !text-gold'" @click="statusFilter = 'pending'">Pendientes</button>
       <button class="btn-outline" :class="statusFilter === 'approved' && '!border-gold !text-gold'" @click="statusFilter = 'approved'">Aprobados</button>
       <button class="btn-outline" :class="statusFilter === 'rejected' && '!border-gold !text-gold'" @click="statusFilter = 'rejected'">Rechazados</button>
+      <span class="mx-1 hidden w-px self-stretch bg-line sm:block" />
+      <button class="btn-outline" :class="noOwnerOnly && '!border-gold !text-gold'" @click="noOwnerOnly = !noOwnerOnly">Sin dueña</button>
+      <select v-if="events.length" v-model="eventFilter" class="field !w-auto !py-2 text-sm" aria-label="Filtrar por evento">
+        <option value="">Todos los eventos</option>
+        <option v-for="e in events" :key="e.id" :value="e.id">{{ e.label }} · {{ e.name }} ({{ e.linked_count }}/{{ e.participants_count }})</option>
+      </select>
     </div>
 
     <LoadingSpinner v-if="loading" />
@@ -144,7 +181,23 @@ async function handleSubmit(payload: any) {
         </thead>
         <tbody class="divide-y divide-line">
           <tr v-for="business in businesses" :key="business.id">
-            <td class="px-4 py-3 font-medium text-ink">{{ business.name }}</td>
+            <td class="px-4 py-3">
+              <p class="font-medium text-ink">{{ business.name }}</p>
+              <div v-if="business.events?.length || business.has_owner === false" class="mt-1 flex flex-wrap gap-1">
+                <span
+                  v-for="e in business.events"
+                  :key="e.id"
+                  :title="`Participa en ${e.name}`"
+                  class="rounded-full bg-gold px-2 py-0.5 text-[11px] font-semibold text-white"
+                >{{ e.label }}</span>
+                <NuxtLink
+                  v-if="business.has_owner === false"
+                  to="/admin/duenas"
+                  title="No tiene dueña en el portal: asígnala en Portal de emprendimientos"
+                  class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600 hover:underline"
+                >Sin dueña</NuxtLink>
+              </div>
+            </td>
             <td class="px-4 py-3 text-muted">{{ business.category?.name }}</td>
             <td class="px-4 py-3 text-muted">{{ business.city }}</td>
             <td class="px-4 py-3"><StatusBadge :status="business.status" /></td>
@@ -174,6 +227,13 @@ async function handleSubmit(payload: any) {
                   @click="reject(business)"
                 >
                   Rechazar
+                </button>
+                <button
+                  class="btn-ghost !px-2 !py-1 text-xs !text-rose-500"
+                  :disabled="actingId === business.id"
+                  @click="remove(business)"
+                >
+                  Eliminar
                 </button>
               </div>
             </td>

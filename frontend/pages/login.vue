@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { authService } from "~/services/auth.service";
+import { siteSettingsService } from "~/services/site-settings.service";
 
 const authStore = useAuthStore();
 const featureFlagStore = useFeatureFlagStore();
@@ -57,6 +58,18 @@ function openForgot() {
   forgotError.value = "";
   showForgot.value = true;
 }
+
+// Número de WhatsApp de Admin → Ajustes: al pedir el cambio de contraseña se
+// ofrece escribirle con el correo y la solicitud ya redactados.
+const accessWhatsapp = ref("");
+onMounted(async () => {
+  try {
+    accessWhatsapp.value = (await siteSettingsService.get()).data.access_whatsapp;
+  } catch {
+    // sin número: solo queda el aviso interno al equipo
+  }
+});
+const forgotWhatsappUrl = computed(() => passwordResetWhatsappUrl(accessWhatsapp.value, forgotEmail.value));
 
 async function submitForgot() {
   forgotLoading.value = true;
@@ -151,6 +164,7 @@ async function handleRegister() {
       ...filledLocation,
       ...festejosPayload(festejosForm.value),
       member_profile: profileAboutPayload(about.value, true),
+      ...(getSignupSource() ? { signup_source: getSignupSource() } : {}),
     });
 
     registerMessage.value = data.detail;
@@ -488,6 +502,19 @@ function showRegister() {
             <p class="mt-1 text-center text-sm text-muted">
               Le avisamos al equipo. Te contactarán por WhatsApp para ayudarte
               a recuperar el acceso.
+            </p>
+
+            <a
+              v-if="forgotWhatsappUrl"
+              :href="forgotWhatsappUrl"
+              target="_blank"
+              rel="noopener"
+              class="btn-outline mt-4 flex w-full items-center justify-center gap-2"
+            >
+              <AppIcon name="whatsapp" :size="18" /> Escribir por WhatsApp
+            </a>
+            <p v-if="forgotWhatsappUrl" class="mt-1 text-center text-xs text-muted">
+              El mensaje ya lleva tu correo y la solicitud de cambio de contraseña.
             </p>
 
             <button

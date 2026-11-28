@@ -210,6 +210,24 @@ export interface Business {
   faqs?: { id: number; question: string; answer: string }[];
   created_at: string;
   updated_at?: string;
+  /** Solo en el listado admin: tiene al menos una dueña en el portal. */
+  has_owner?: boolean;
+  /** Solo en el listado admin: eventos recientes en los que participa. */
+  events?: { id: number; label: string; name: string }[];
+}
+
+/** Evento (festival, taller...). Base del futuro módulo de eventos. */
+export interface AdminEvent {
+  id: number;
+  name: string;
+  kind: "festival" | "taller" | "otro";
+  short_label: string;
+  label: string;
+  starts_on: string;
+  ends_on: string | null;
+  location: string;
+  participants_count: number;
+  linked_count: number;
 }
 
 export interface BusinessFormPayload {

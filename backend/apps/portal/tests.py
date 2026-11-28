@@ -221,6 +221,18 @@ def test_edit_business_records_change_and_does_not_reset_status(owner_a, biz_a):
     assert log.actor == owner_a
 
 
+def test_owner_can_change_logo_from_portal(owner_a, biz_a, media):
+    response = client_for(owner_a).patch(
+        f"/api/portal/businesses/{biz_a.id}/", {"logo": png_logo("nuevo-logo.png")}, format="multipart"
+    )
+    assert response.status_code == 200, response.content
+    biz_a.refresh_from_db()
+    assert biz_a.logo and "nuevo-logo" in biz_a.logo.name
+    assert response.json()["logo"]
+    log = BusinessChangeLog.objects.get(business=biz_a)
+    assert "logo" in log.changes
+
+
 def test_unchanged_edit_creates_no_log(owner_a, biz_a):
     client_for(owner_a).patch(f"/api/portal/businesses/{biz_a.id}/", {"name": biz_a.name}, format="json")
     assert not BusinessChangeLog.objects.exists()
@@ -322,6 +334,36 @@ def test_public_detail_shows_faqs_and_only_approved_benefit(owner_a, biz_a):
 
 
 # ---------------------------------------------------------------- Beneficio
+
+
+def test_admin_creates_edits_and_deletes_benefit(owner_a, biz_a, biz_b):
+    admin = make_user("admin-benef@example.com", is_staff=True)
+    api = client_for(admin)
+    assert client_for(owner_a).post("/api/admin/benefits/", {"business": biz_a.id, "percentage": 10}, format="json").status_code == 403
+    assert api.post("/api/admin/benefits/", {"percentage": 10}, format="json").status_code == 400  # falta el emprendimiento
+
+    response = api.post("/api/admin/benefits/", {"business": biz_a.id, "percentage": 15, "conditions": "En el festival"}, format="json")
+    assert response.status_code == 201, response.content
+    benefit = BusinessBenefit.objects.get(business=biz_a)
+    assert benefit.status == "approved" and benefit.reviewed_by == admin  # lo del admin queda aprobado
+    assert response.json()["business_id"] == biz_a.id
+    # Un emprendimiento solo tiene un beneficio.
+    assert api.post("/api/admin/benefits/", {"business": biz_a.id, "percentage": 5}, format="json").status_code == 400
+
+    benefit.status = "pending"
+    benefit.save()
+    response = api.patch(f"/api/admin/benefits/{benefit.id}/", {"percentage": 20, "business": biz_b.id}, format="json")
+    assert response.status_code == 200
+    benefit.refresh_from_db()
+    assert benefit.percentage == 20 and benefit.status == "approved" and benefit.business_id == biz_a.id  # no se mueve
+    assert api.patch(f"/api/admin/benefits/{benefit.id}/", {"valid_from": "2026-12-10", "valid_until": "2026-12-01"}, format="json").status_code == 400
+
+    assert api.delete(f"/api/admin/benefits/{benefit.id}/").status_code == 204
+    assert not BusinessBenefit.objects.filter(business=biz_a).exists()
+    assert set(ActivityLog.objects.filter(action__startswith="benefit_").values_list("action", flat=True)) >= {
+        "benefit_created_by_admin", "benefit_updated_by_admin", "benefit_deleted_by_admin",
+    }
+    assert BusinessChangeLog.objects.filter(business=biz_a, entity="benefit", action="delete").exists()
 
 
 def test_benefit_validation_and_pending_approval_flow(owner_a, biz_a):

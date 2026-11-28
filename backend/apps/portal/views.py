@@ -30,6 +30,7 @@ from .models import (
     BusinessFAQ,
     BusinessOwner,
     CardVisit,
+    ContactClick,
     DataSharingConsent,
     DiscountRedemption,
     ExternalRedemption,
@@ -620,6 +621,29 @@ class CardVisitView(APIView):
         return Response(status=204)
 
 
+class ContactClickView(APIView):
+    """POST /api/businesses/<id>/contact-click/ — se llama al tocar WhatsApp,
+    Instagram, Facebook o la web en la tarjeta pública. No cuenta los clics
+    del propio equipo del emprendimiento."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "card_visit"
+
+    def post(self, request, business_id):
+        business = get_object_or_404(Business, pk=business_id, status=Business.Status.APPROVED)
+        channel = str(request.data.get("channel", ""))
+        if channel not in ContactClick.Channel.values:
+            return Response({"channel": "Canal inválido."}, status=400)
+        user = request.user if request.user.is_authenticated else None
+        if user and BusinessOwner.objects.filter(user=user, business=business).exists():
+            return Response(status=204)
+        ContactClick.objects.create(
+            business=business, channel=channel, user=user, session_id=str(request.data.get("session_id", ""))[:40]
+        )
+        return Response(status=204)
+
+
 # ------------------------------------------------------------ Cuentas portal
 
 
@@ -772,14 +796,50 @@ class AdminBusinessOwnerViewSet(viewsets.ModelViewSet):
         instance.delete()
 
 
-class AdminBenefitViewSet(viewsets.ReadOnlyModelViewSet):
-    """/api/admin/benefits/ — revisión de beneficios antes de publicarse."""
+class AdminBenefitViewSet(viewsets.ModelViewSet):
+    """/api/admin/benefits/ — revisión de beneficios antes de publicarse, y
+    alta/edición/borrado directo por el equipo admin. Lo que crea o edita el
+    admin queda aprobado de una vez (ya lo revisó quien lo escribe)."""
 
     queryset = BusinessBenefit.objects.all().select_related("business").order_by("-updated_at")
     serializer_class = AdminBenefitSerializer
     permission_classes = [permissions.IsAdminUser]
     filterset_fields = ["status", "business"]
     search_fields = ["business__name"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def _approved_by_admin(self):
+        return {"status": BusinessBenefit.Status.APPROVED, "reviewed_by": self.request.user, "reviewed_at": timezone.now()}
+
+    def perform_create(self, serializer):
+        benefit = serializer.save(**self._approved_by_admin())
+        log_change(benefit.business, self.request.user, "benefit", "create", {"percentage": {"from": None, "to": str(benefit.percentage)}})
+        log_activity(
+            self.request.user, "benefit_created_by_admin",
+            f"{self.request.user.email} creó el beneficio de «{benefit.business.name}» ({benefit.percentage}%).",
+            target=benefit.business,
+        )
+
+    def perform_update(self, serializer):
+        changes = diff_fields(serializer.instance, serializer.validated_data)
+        benefit = serializer.save(**self._approved_by_admin())
+        if changes:
+            log_change(benefit.business, self.request.user, "benefit", "update", changes)
+        log_activity(
+            self.request.user, "benefit_updated_by_admin",
+            f"{self.request.user.email} editó el beneficio de «{benefit.business.name}» ({benefit.percentage}%).",
+            target=benefit.business,
+        )
+
+    def perform_destroy(self, instance):
+        business, percentage = instance.business, instance.percentage
+        instance.delete()
+        log_change(business, self.request.user, "benefit", "delete", {"percentage": {"from": str(percentage), "to": None}})
+        log_activity(
+            self.request.user, "benefit_deleted_by_admin",
+            f"{self.request.user.email} eliminó el beneficio de «{business.name}» ({percentage}%).",
+            target=business,
+        )
 
     def _review(self, request, pk, new_status, verb):
         benefit = self.get_object()

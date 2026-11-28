@@ -1,9 +1,15 @@
+from datetime import timedelta
+
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.models import log_activity
+from apps.events.models import EventParticipant
+from apps.portal.models import BusinessOwner
 
 MAX_IMAGES_PER_BUSINESS = 4
 
@@ -85,6 +91,26 @@ class MyBusinessImageViewSet(viewsets.ModelViewSet):
         serializer.save(business=business)
 
 
+# La etiqueta del evento se sigue mostrando unos días después de terminado.
+EVENT_TAG_DAYS_AFTER = 30
+
+
+class AdminBusinessRowSerializer(BusinessDetailSerializer):
+    """Fila del listado admin: agrega si tiene dueña y en qué eventos recientes participa."""
+
+    has_owner = serializers.BooleanField(read_only=True)
+    events = serializers.SerializerMethodField()
+
+    class Meta(BusinessDetailSerializer.Meta):
+        fields = BusinessDetailSerializer.Meta.fields + ["has_owner", "events"]
+
+    def get_events(self, obj):
+        seen = {}
+        for participation in getattr(obj, "recent_participations", []):
+            seen[participation.event_id] = {"id": participation.event_id, "label": participation.event.label, "name": participation.event.name}
+        return list(seen.values())
+
+
 class AdminBusinessViewSet(viewsets.ModelViewSet):
     """/api/admin/businesses/ — moderación, alta directa y edición de cualquier emprendimiento."""
 
@@ -93,11 +119,38 @@ class AdminBusinessViewSet(viewsets.ModelViewSet):
     search_fields = ["name", "owner__email", "city"]
     ordering_fields = ["created_at", "name", "status"]
     queryset = Business.objects.all().select_related("category", "owner")
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        # has_owner: tiene al menos una dueña en el portal (rol owner).
+        # Filtros extra: ?has_owner=true|false y ?event=<id> (participa en ese evento).
+        qs = super().get_queryset().annotate(
+            has_owner=Exists(BusinessOwner.objects.filter(business=OuterRef("pk"), role=BusinessOwner.Role.OWNER))
+        )
+        has_owner = self.request.query_params.get("has_owner")
+        if has_owner in ("true", "false"):
+            qs = qs.filter(has_owner=has_owner == "true")
+        event = self.request.query_params.get("event")
+        if event and event.isdigit():
+            qs = qs.filter(event_participations__event_id=int(event)).distinct()
+        if self.action == "list":
+            recent = timezone.localdate() - timedelta(days=EVENT_TAG_DAYS_AFTER)
+            qs = qs.prefetch_related(
+                Prefetch(
+                    "event_participations",
+                    queryset=EventParticipant.objects.select_related("event").filter(
+                        Q(event__ends_on__gte=recent) | Q(event__ends_on__isnull=True, event__starts_on__gte=recent)
+                    ),
+                    to_attr="recent_participations",
+                )
+            )
+        return qs
 
     def get_serializer_class(self):
         if self.action in ("create", "update", "partial_update"):
             return AdminBusinessWriteSerializer
+        if self.action == "list":
+            return AdminBusinessRowSerializer
         return BusinessDetailSerializer
 
     def perform_create(self, serializer):
@@ -121,6 +174,18 @@ class AdminBusinessViewSet(viewsets.ModelViewSet):
             f"{self.request.user.email} editó el emprendimiento «{business.name}» desde el panel admin.",
             target=business,
         )
+
+    def perform_destroy(self, instance):
+        # Borrado definitivo: se van con él imágenes, beneficio, accesos del
+        # portal, visitas, descuentos, reseñas y preguntas. El registro de
+        # actividad se guarda antes, con el nombre, para que quede rastro.
+        log_activity(
+            self.request.user,
+            "business_deleted_by_admin",
+            f"{self.request.user.email} eliminó el emprendimiento «{instance.name}» (id {instance.pk}).",
+            target=instance,
+        )
+        instance.delete()
 
     @action(detail=True, methods=["patch"])
     def approve(self, request, pk=None):

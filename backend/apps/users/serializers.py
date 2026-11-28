@@ -322,8 +322,16 @@ class RegisterSerializer(DocumentIdMixin, serializers.ModelSerializer):
         fields = [
             "id", "email", "password", "first_name", "last_name", "whatsapp", "document_id",
             "address", "department", "city", "birth_date", "children", "pregnancy", "member_profile",
+            "signup_source",
         ]
-        extra_kwargs = {"whatsapp": {"required": True}, "email": {"validators": []}}
+        extra_kwargs = {"whatsapp": {"required": True}, "email": {"validators": []}, "signup_source": {"required": False}}
+
+    def to_internal_value(self, data):
+        # El origen viene de la URL: se recorta y nunca bloquea el registro.
+        if hasattr(data, "get") and data.get("signup_source"):
+            data = data.copy()
+            data["signup_source"] = str(data["signup_source"]).strip()[:60]
+        return super().to_internal_value(data)
 
     def validate_email(self, value):
         value = value.lower().strip()

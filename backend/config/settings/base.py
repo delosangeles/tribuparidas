@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.access",
     "apps.portal",
     "apps.alimentacion",
+    "apps.events",
 ]
 
 MIDDLEWARE = [
