@@ -387,3 +387,5 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - **Corregido antes de desplegar:** la migración `events/0002` fallaba en Postgres (índice `_like` del `slug` duplicado); SQLite no lo detectaba. Probada en Postgres 16 con eventos existentes.
 - **Al desplegar:** `migrate` (events 0002 y 0003, access 0004, news 0003).
 - Producción no definía `FRONTEND_URL` (los enlaces saldrían a `localhost`): `config/settings/prod.py` ahora usa `https://tribuparidas.com` por defecto.
+- **Desplegado 2026-12-04 ~02:55 UTC** (`62635c0`, backend y frontend). Migraciones events 0002/0003, access 0004 y news 0003 aplicadas. Respaldos en el droplet: `/root/backup-pre-inscripciones-20261204-0252.sql` y `/root/backup-frontend-pre-inscripciones-20261204-0252.tar.gz`. `events_module` apagado: el formulario público responde 404 a visitantes.
+- Nota (ya ocurría antes): entrar directo o recargar una URL `/admin/…` abre el login de Django, porque nginx manda `/admin/` al backend; hay que navegar desde el menú del sitio.
