@@ -404,3 +404,4 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - **Emprendimientos:** Instagram, Facebook, sitio web y horario ya no son obligatorios al crear (`BusinessForm.vue`).
 - **Contraseñas:** componente `ui/PasswordInput.vue` con botón para mostrarla (login, registro, portal y cambio de contraseña).
 - **Pendiente:** desplegar (respaldo + `migrate` events 0004–0006).
+- **Desplegado 2026-12-04 ~12:38 UTC** (`752ddd7`, backend y frontend); migraciones events 0004–0006. Respaldos: `/root/backup-pre-recuerdos-20261204-1238.sql` y `/root/backup-frontend-pre-recuerdos-20261204-1238.tar.gz`. `events_module` ya estaba **activado** (desde 2026-12-03 22:09 hora Colombia), así que Recuerdos y los formularios quedaron visibles. Sin enlaces con token en la analítica tras la limpieza.
