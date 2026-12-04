@@ -13,7 +13,7 @@ const saving = ref(false);
 
 const selectedId = ref<number | null>(null);
 const creating = ref(false);
-const tab = ref<"datos" | "formulario" | "inscripciones">("datos");
+const tab = ref<"datos" | "formulario" | "inscripciones" | "recuerdos" | "estadisticas">("datos");
 
 const selected = computed(() => events.value.find((e) => e.id === selectedId.value) ?? null);
 
@@ -132,6 +132,8 @@ const formKey = computed(() => `${selectedId.value ?? "nuevo"}-${creating.value}
                 { key: 'datos', label: 'Datos' },
                 { key: 'formulario', label: 'Formulario' },
                 { key: 'inscripciones', label: `Inscripciones (${selected.registrations_count})` },
+                { key: 'recuerdos', label: selected.memories_pending ? `Recuerdos (${selected.memories_pending} por revisar)` : 'Recuerdos' },
+                { key: 'estadisticas', label: 'Estadísticas' },
               ] as const"
               :key="t.key"
               class="btn-outline"
@@ -153,6 +155,16 @@ const formKey = computed(() => `${selectedId.value ?? "nuevo"}-${creating.value}
               @submit="save"
             />
             <EventFormBuilder v-else-if="tab === 'formulario'" :event-id="selected.id" :has-fee="selected.has_fee" :readonly="!authStore.can('eventos', 'edit', undefined, selected.id)" />
+            <EventMemories
+              v-else-if="tab === 'recuerdos'"
+              :key="selected.id"
+              :event="selected"
+              :can-edit="authStore.can('eventos', 'edit', undefined, selected.id)"
+              :can-approve="authStore.can('eventos', 'approve', undefined, selected.id)"
+              :can-delete="authStore.can('eventos', 'delete', undefined, selected.id)"
+              @changed="load"
+            />
+            <EventStatsPanel v-else-if="tab === 'estadisticas'" :key="`stats-${selected.id}`" :event="selected" />
             <EventRegistrations
               v-else
               :event-id="selected.id"

@@ -134,7 +134,7 @@ const whatsappUrl = computed(() =>
           </div>
           <input v-model="person.email" type="email" required class="field" placeholder="Correo" aria-label="Correo" autocomplete="email" />
           <input v-model="person.whatsapp" required class="field" placeholder="Tu WhatsApp: +57 300 000 0000" aria-label="WhatsApp" autocomplete="tel" />
-          <input v-model="person.password" type="password" required minlength="8" class="field" placeholder="Contraseña (mín. 8)" aria-label="Contraseña" autocomplete="new-password" />
+          <PasswordInput v-model="person.password" required minlength="8" placeholder="Contraseña (mín. 8)" aria-label="Contraseña" autocomplete="new-password" />
           <p v-if="error && step === 1" class="text-sm text-rose-500" role="alert">{{ error }}</p>
           <button class="btn-primary w-full">Siguiente: mi emprendimiento →</button>
           <p class="text-center text-sm text-muted">

@@ -246,11 +246,9 @@ function showRegister() {
               </button>
             </div>
 
-            <input
+            <PasswordInput
               v-model="password"
-              type="password"
               required
-              class="field"
               placeholder="••••••••"
             />
           </div>
@@ -403,7 +401,7 @@ function showRegister() {
 
               <div>
                 <label class="mb-1 block text-sm font-medium text-ink">Contraseña</label>
-                <input v-model="form.password" type="password" minlength="8" class="field" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
+                <PasswordInput v-model="form.password" minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
               </div>
             </div>
 

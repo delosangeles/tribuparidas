@@ -14,6 +14,8 @@ export interface SystemChoice {
 
 export type WhatsappTemplateKey = "received" | "approved" | "missing_proof" | "rejected";
 
+export type MemoriesVisibility = "public" | "private";
+
 export interface AdminEvent {
   id: number;
   name: string;
@@ -34,13 +36,18 @@ export interface AdminEvent {
   linked_count: number;
   registrations_count: number;
   pending_count: number;
+  /** Mostrar en «Recuerdos» (solo se publica cuando el evento ya pasó). */
+  show_memories: boolean;
+  recap: string;
+  memories_visibility: MemoriesVisibility;
+  memories_pending: number;
 }
 
 export type AdminEventPayload = Partial<
   Pick<
     AdminEvent,
     | "name" | "kind" | "short_label" | "starts_on" | "ends_on" | "location" | "description"
-    | "registration_open" | "has_fee" | "fee_amount" | "payment_info" | "whatsapp_templates"
+    | "registration_open" | "has_fee" | "fee_amount" | "payment_info" | "whatsapp_templates" | "show_memories" | "recap" | "memories_visibility"
   >
 >;
 
@@ -109,4 +116,73 @@ export interface PublicEventPage {
   prefill: { name: string; whatsapp: string } | null;
   /** true = el módulo aún no se lanza: lo está viendo el equipo. */
   preview: boolean;
+}
+
+/** «Recuerdos»: eventos realizados con reseña y galería. */
+export interface EventPhoto {
+  id: number;
+  url: string;
+  caption: string;
+}
+
+export interface EventMemoriesList {
+  events: { name: string; slug: string; starts_on: string; ends_on: string | null; location: string; photos_count: number; likes_count: number; visibility: MemoriesVisibility; cover: string | null }[];
+  preview: boolean;
+}
+
+export interface EventMemoriesPage {
+  event: { name: string; slug: string; starts_on: string; ends_on: string | null; location: string; recap: string; visibility: MemoriesVisibility };
+  likes_count: number;
+  liked: boolean;
+  photos: EventPhoto[];
+  memories: { id: number; author: string; text: string; created_at: string; photos: EventPhoto[] }[];
+  can_submit: boolean;
+  my_pending: number;
+  max_photos: number;
+  preview: boolean;
+}
+
+export interface AdminEventPhoto {
+  id: number;
+  event: number;
+  image: string;
+  caption: string;
+}
+
+export interface AdminEventMemory {
+  id: number;
+  event: number;
+  author: string;
+  text: string;
+  status: EventRegistrationStatus;
+  photos: EventPhoto[];
+  created_at: string;
+}
+
+export interface EventStats {
+  form: { views: number; visitors: number };
+  registrations: {
+    total: number;
+    with_account: number;
+    visitors: number;
+    status: Record<EventRegistrationStatus, number>;
+    payment: Record<EventPaymentStatus, number> | null;
+  };
+  answers: { label: string; kind: EventFieldKind; total: number; options: { label: string; count: number }[] }[];
+  memory: {
+    views: number;
+    visitors: number;
+    likes: number;
+    reviews: Record<EventRegistrationStatus, number>;
+    team_photos: number;
+    user_photos: number;
+  };
+  exhibitors: {
+    listed: number;
+    linked: number;
+    visits: number;
+    clicks: number;
+    discounts: number;
+    ranking: { id: number; name: string; visits: number; clicks: number; discounts: number }[];
+  };
 }

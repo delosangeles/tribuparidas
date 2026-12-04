@@ -389,3 +389,18 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - Producción no definía `FRONTEND_URL` (los enlaces saldrían a `localhost`): `config/settings/prod.py` ahora usa `https://tribuparidas.com` por defecto.
 - **Desplegado 2026-12-04 ~02:55 UTC** (`62635c0`, backend y frontend). Migraciones events 0002/0003, access 0004 y news 0003 aplicadas. Respaldos en el droplet: `/root/backup-pre-inscripciones-20261204-0252.sql` y `/root/backup-frontend-pre-inscripciones-20261204-0252.tar.gz`. `events_module` apagado: el formulario público responde 404 a visitantes.
 - Nota (ya ocurría antes): entrar directo o recargar una URL `/admin/…` abre el login de Django, porque nginx manda `/admin/` al backend; hay que navegar desde el menú del sitio.
+
+### Módulo de Eventos — «Recuerdos» (reseña y galería de eventos realizados)
+- Decidido con la usuaria: publican el equipo/madrina y las usuarias con sesión (con aprobación); la sección se llama **Recuerdos**.
+- **Backend** (`apps/events`, migración `events/0004_recuerdos`): `Event.show_memories` y `recap`; `EventMemory` (reseña de usuaria, nace pendiente) y `EventPhoto`. API en `memory_views.py`: `GET /api/events/memories/`, `GET/POST /api/events/<slug>/memories/` (máx. 6 fotos por envío, 3 envíos pendientes, `event_memory` 20/h), `/api/admin/event-photos/` y `/api/admin/event-memories/` (approve/reject). Las fotos se regeneran sin EXIF/ubicación (`photos.py`) y con nombre aleatorio. En público la autora sale como «Nombre I.».
+- **Frontend:** `/eventos` y `/eventos/<slug>/recuerdos`, pestaña «Recuerdos» en `/admin/eventos` (`EventMemories.vue`), enlace «Eventos» en el menú (solo con el flag lanzado o para quien lo administra).
+- **Tests:** `apps/events/test_memories.py`; recorrido en navegador (galería, envío, publicación, vista pública y campos con datos del sistema) sin errores.
+- **Pendiente:** desplegar (respaldo + `migrate` events 0004).
+
+### Recuerdos: me gusta, visibilidad y estadísticas; campos opcionales y ver contraseña
+- **Recuerdos:** `Event.memories_visibility` (`public`/`private`, por defecto privado; privado = misma regla que las noticias privadas: aprobadas con cuenta de la página, equipo y madrina), `EventLike` y `POST/DELETE /api/events/<slug>/like/` (migración `events/0005`).
+- **Estadísticas:** pestaña por evento en `/admin/eventos` (`GET /api/admin/events/<id>/stats/`, `apps/events/stats.py`): visitas al formulario y al recuerdo, inscripciones y pagos, resumen de respuestas, me gusta, reseñas, fotos y ranking de expositores en las fechas del evento.
+- **Corregido (estaba en producción):** la analítica guardaba `?token=` de las inscripciones. Ahora se quita en el navegador y en el servidor, y `events/0006` limpia lo guardado.
+- **Emprendimientos:** Instagram, Facebook, sitio web y horario ya no son obligatorios al crear (`BusinessForm.vue`).
+- **Contraseñas:** componente `ui/PasswordInput.vue` con botón para mostrarla (login, registro, portal y cambio de contraseña).
+- **Pendiente:** desplegar (respaldo + `migrate` events 0004–0006).

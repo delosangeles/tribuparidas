@@ -144,6 +144,7 @@ REST_FRAMEWORK = {
         "portal_register": "10/hour",
         "event_register": "20/hour",
         "event_edit": "60/hour",
+        "event_memory": "20/hour",
     },
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",

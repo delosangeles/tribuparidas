@@ -1,10 +1,16 @@
 import type {
   AdminEvent,
+  AdminEventMemory,
+  AdminEventPhoto,
+  EventMemoriesList,
+  EventStats,
+  EventMemoriesPage,
   AdminEventPayload,
   EventField,
   EventFieldPayload,
   EventRegistration,
   Paginated,
+  PublicEventPage,
 } from "~/types";
 
 /** Panel admin de Eventos. El servidor vuelve a validar que sea equipo admin. */
@@ -20,6 +26,9 @@ export const eventsService = {
   },
   remove(id: number) {
     return useApi().delete(`/admin/events/${id}/`);
+  },
+  stats(id: number) {
+    return useApi().get<EventStats>(`/admin/events/${id}/stats/`);
   },
 
   fields: {
@@ -71,5 +80,53 @@ export const eventRegistrationService = {
     return useApi().patch<PublicEventPage>(`/events/registrations/${encodeURIComponent(token)}/`, data, {
       headers: { "Content-Type": "multipart/form-data" },
     });
+  },
+};
+
+const multipart = { headers: { "Content-Type": "multipart/form-data" } };
+
+/** «Recuerdos»: lectura pública y envío de usuarias con sesión. */
+export const eventMemoriesService = {
+  list() {
+    return useApi().get<EventMemoriesList>("/events/memories/");
+  },
+  get(slug: string) {
+    return useApi().get<EventMemoriesPage>(`/events/${slug}/memories/`);
+  },
+  like(slug: string, liked: boolean) {
+    const url = `/events/${slug}/like/`;
+    return liked ? useApi().post<{ likes_count: number; liked: boolean }>(url) : useApi().delete<{ likes_count: number; liked: boolean }>(url);
+  },
+  send(slug: string, data: FormData) {
+    return useApi().post<{ detail: string }>(`/events/${slug}/memories/`, data, multipart);
+  },
+};
+
+/** Panel: galería del equipo y moderación de recuerdos. */
+export const eventGalleryService = {
+  photos(eventId: number) {
+    return useApi().get<AdminEventPhoto[]>("/admin/event-photos/", { params: { event: eventId } });
+  },
+  // Una foto por petición: el servidor limita el tamaño de cada envío.
+  upload(eventId: number, image: File) {
+    const data = new FormData();
+    data.append("event", String(eventId));
+    data.append("image", image);
+    return useApi().post<AdminEventPhoto>("/admin/event-photos/", data, multipart);
+  },
+  caption(id: number, caption: string) {
+    return useApi().patch<AdminEventPhoto>(`/admin/event-photos/${id}/`, { caption });
+  },
+  removePhoto(id: number) {
+    return useApi().delete(`/admin/event-photos/${id}/`);
+  },
+  memories(eventId: number, page = 1) {
+    return useApi().get<Paginated<AdminEventMemory>>("/admin/event-memories/", { params: { event: eventId, page } });
+  },
+  review(id: number, action: "approve" | "reject") {
+    return useApi().post<AdminEventMemory>(`/admin/event-memories/${id}/${action}/`);
+  },
+  removeMemory(id: number) {
+    return useApi().delete(`/admin/event-memories/${id}/`);
   },
 };

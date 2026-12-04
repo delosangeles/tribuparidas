@@ -225,15 +225,15 @@ async function handlePasswordSubmit() {
       <form class="mt-4 grid gap-3 sm:grid-cols-3" @submit.prevent="handlePasswordSubmit">
         <div>
           <label class="mb-1 block text-sm font-medium text-ink">Contraseña actual</label>
-          <input v-model="passwordForm.current_password" type="password" required class="field" />
+          <PasswordInput v-model="passwordForm.current_password" required />
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium text-ink">Contraseña nueva</label>
-          <input v-model="passwordForm.new_password" type="password" required minlength="8" class="field" placeholder="Mínimo 8 caracteres" />
+          <PasswordInput v-model="passwordForm.new_password" required minlength="8" placeholder="Mínimo 8 caracteres" />
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium text-ink">Confirmar contraseña nueva</label>
-          <input v-model="passwordForm.confirm_password" type="password" required minlength="8" class="field" />
+          <PasswordInput v-model="passwordForm.confirm_password" required minlength="8" />
         </div>
         <div class="sm:col-span-3">
           <p v-if="passwordSuccess" class="mb-2 text-sm text-emerald-600">Contraseña actualizada.</p>

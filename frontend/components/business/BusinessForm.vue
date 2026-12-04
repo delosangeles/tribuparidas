@@ -152,20 +152,20 @@ function handleSubmit() {
         />
       </div>
       <div>
-        <label class="mb-1 block text-sm font-medium text-ink">Instagram</label>
-        <input v-model="form.instagram" type="text" placeholder="@usuario" :required="requireAll" class="field" />
+        <label class="mb-1 block text-sm font-medium text-ink">Instagram (opcional)</label>
+        <input v-model="form.instagram" type="text" placeholder="@usuario" class="field" />
       </div>
       <div>
-        <label class="mb-1 block text-sm font-medium text-ink">Facebook</label>
-        <input v-model="form.facebook" type="text" :required="requireAll" class="field" />
+        <label class="mb-1 block text-sm font-medium text-ink">Facebook (opcional)</label>
+        <input v-model="form.facebook" type="text" class="field" />
       </div>
       <div>
-        <label class="mb-1 block text-sm font-medium text-ink">Sitio web{{ requireAll ? "" : " (opcional)" }}</label>
-        <input v-model="form.website" type="url" placeholder="https://" :required="requireAll" class="field" />
+        <label class="mb-1 block text-sm font-medium text-ink">Sitio web (opcional)</label>
+        <input v-model="form.website" type="url" placeholder="https://" class="field" />
       </div>
       <div>
-        <label class="mb-1 block text-sm font-medium text-ink">Horario de atención</label>
-        <input v-model="form.opening_hours" type="text" placeholder="Lun-Sáb 9am-6pm" :required="requireAll" class="field" />
+        <label class="mb-1 block text-sm font-medium text-ink">Horario de atención (opcional)</label>
+        <input v-model="form.opening_hours" type="text" placeholder="Lun-Sáb 9am-6pm" class="field" />
       </div>
       <div>
         <label class="mb-1 block text-sm font-medium text-ink">¿Ofrece domicilio?</label>

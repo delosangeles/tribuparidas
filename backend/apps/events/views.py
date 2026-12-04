@@ -10,12 +10,13 @@ from apps.access.services import ALL, events_scope, module_permission
 
 from .models import Event, EventField, EventRegistration
 from .services import resolve_payment_status, whatsapp_messages
+from .stats import event_stats
 
 # Equipo admin (is_staff) = todo. Una madrina con el módulo «eventos» hace solo las
 # acciones que tenga marcadas y solo en los eventos que le asignaron (`apps/access`).
 EventsPermission = module_permission(
     "eventos",
-    {"list": "view", "retrieve": "view", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
+    {"list": "view", "retrieve": "view", "stats": "view", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
 )
 EventFieldsPermission = module_permission(
     "eventos",
@@ -43,13 +44,14 @@ class AdminEventSerializer(serializers.ModelSerializer):
     linked_count = serializers.IntegerField(read_only=True)
     registrations_count = serializers.IntegerField(read_only=True)
     pending_count = serializers.IntegerField(read_only=True)
+    memories_pending = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Event
         fields = [
             "id", "name", "kind", "short_label", "label", "slug", "starts_on", "ends_on", "location", "description",
-            "registration_open", "has_fee", "fee_amount", "payment_info", "whatsapp_templates",
-            "participants_count", "linked_count", "registrations_count", "pending_count",
+            "registration_open", "has_fee", "fee_amount", "payment_info", "whatsapp_templates", "show_memories", "recap", "memories_visibility",
+            "participants_count", "linked_count", "registrations_count", "pending_count", "memories_pending",
         ]
         read_only_fields = ["slug"]
 
@@ -76,6 +78,7 @@ class AdminEventViewSet(viewsets.ModelViewSet):
             linked_count=Count("participants", filter=Q(participants__business__isnull=False), distinct=True),
             registrations_count=Count("registrations", distinct=True),
             pending_count=Count("registrations", filter=Q(registrations__status=EventRegistration.Status.PENDING), distinct=True),
+            memories_pending=Count("memories", filter=Q(memories__status="pending"), distinct=True),
         )
 
     def perform_create(self, serializer):
@@ -92,6 +95,10 @@ class AdminEventViewSet(viewsets.ModelViewSet):
                 registration.event = event
                 registration.payment_status = resolve_payment_status(registration)
                 registration.save(update_fields=["payment_status", "updated_at"])
+
+    @action(detail=True, methods=["get"])
+    def stats(self, request, pk=None):
+        return Response(event_stats(self.get_object()))
 
     @action(detail=True, methods=["post"], url_path="fields/reorder")
     def reorder_fields(self, request, pk=None):

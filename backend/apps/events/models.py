@@ -44,6 +44,15 @@ class Event(TimeStampedModel):
     # Plantillas de los mensajes de WhatsApp (clave → texto). Lo que falte usa el predeterminado.
     whatsapp_templates = models.JSONField(default=dict, blank=True)
 
+    class Visibility(models.TextChoices):
+        PUBLIC = "public", "Público"
+        PRIVATE = "private", "Privado (solo la tribu)"
+
+    # Recuerdos: lo que se muestra en /eventos cuando el evento ya pasó.
+    memories_visibility = models.CharField("Visibilidad del recuerdo", max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
+    show_memories = models.BooleanField("Mostrar en «Recuerdos»", default=False)
+    recap = models.TextField("Reseña del evento", blank=True)
+
     class Meta:
         ordering = ["-starts_on", "-id"]
 
@@ -66,6 +75,10 @@ class Event(TimeStampedModel):
     @property
     def last_day(self):
         return self.ends_on or self.starts_on
+
+    @property
+    def has_happened(self):
+        return self.last_day <= timezone.localdate()
 
     @property
     def accepts_registrations(self):
@@ -198,3 +211,57 @@ class EventRegistrationFile(TimeStampedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["registration", "field"], name="un_archivo_por_campo")]
+
+
+class EventMemory(TimeStampedModel):
+    """Reseña que envía una usuaria (con o sin fotos) sobre un evento realizado.
+    Nace pendiente: solo se publica cuando el equipo la aprueba."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        APPROVED = "approved", "Aprobada"
+        REJECTED = "rejected", "Rechazada"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="memories")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="event_memories")
+    text = models.TextField(blank=True, max_length=2000)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["event", "status"])]
+
+    def __str__(self):
+        return f"{self.user} · {self.event}"
+
+
+class EventPhoto(TimeStampedModel):
+    """Foto de la galería de un evento. Sin `memory` la subió el equipo; con
+    `memory` acompaña la reseña de una usuaria y se publica junto con ella."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="photos")
+    memory = models.ForeignKey(EventMemory, on_delete=models.CASCADE, null=True, blank=True, related_name="photos")
+    image = models.ImageField(upload_to="events/gallery/", validators=[validate_image_file])
+    caption = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["event", "id"]
+
+    def __str__(self):
+        return f"Foto {self.pk} · {self.event}"
+
+
+class EventLike(TimeStampedModel):
+    """«Me gusta» al recuerdo de un evento (uno por persona)."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="likes")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="event_likes")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["event", "user"], name="un_me_gusta_por_evento")]
+
+    def __str__(self):
+        return f"{self.user} ♥ {self.event}"

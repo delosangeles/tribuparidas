@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 
 from .models import ActivityLog, FeatureFlag, PageView, MonthlyReport
@@ -26,6 +28,15 @@ class PageViewCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = PageView
         fields = ["session_id", "path"]
+
+    def validate_path(self, value):
+        """Los enlaces privados (?token=…) nunca se guardan en la analítica."""
+        return strip_private_params(value)
+
+
+def strip_private_params(path):
+    path = re.sub(r"([?&])token=[^&#]*&?", r"\1", path)
+    return path.rstrip("?&")
 
 
 class FeatureFlagSerializer(serializers.ModelSerializer):

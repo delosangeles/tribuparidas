@@ -35,6 +35,7 @@ const adminHome = computed(() => {
   if (authStore.hasModule("blog")) return "/admin/blog";
   if (authStore.hasModule("usuarios")) return "/admin/users";
   if (authStore.hasModule("festejos")) return "/admin/festejos";
+  if (authStore.hasModule("eventos")) return "/admin/eventos";
   return "/admin/alimentacion";
 });
 
@@ -44,6 +45,9 @@ const portalVisible = computed(() => featureFlagStore.isPortalLive || authStore.
 // Alimentación complementaria: el ítem siempre se ve; mientras el módulo no esté
 // lanzado muestra "¡Próximamente!" y no abre nada (solo el equipo del módulo entra a prepararlo).
 const alimentacionOpen = computed(() => featureFlagStore.isAlimentacionLive || authStore.hasModule("alimentacion"));
+
+// Eventos («Recuerdos»): se revela en el lanzamiento; antes solo lo ve quien lo administra.
+const canSeeEvents = computed(() => featureFlagStore.isEventsLive || authStore.hasModule("eventos"));
 
 const canSeeBlog = computed(() => featureFlagStore.isBlogLive || authStore.isAdmin);
 // Igual que el blog: los festejos se revelan en la fecha de lanzamiento, pero
@@ -85,6 +89,7 @@ async function handleLogout() {
         <NuxtLink to="/" class="transition hover:text-gold" active-class="text-gold">Inicio</NuxtLink>
         <NuxtLink to="/emprendimientos" class="transition hover:text-gold" active-class="text-gold">Emprendimientos</NuxtLink>
         <NuxtLink to="/noticias" class="transition hover:text-gold" active-class="text-gold">Noticias</NuxtLink>
+        <NuxtLink v-if="canSeeEvents" to="/eventos" class="transition hover:text-gold" active-class="text-gold">Eventos</NuxtLink>
         <NuxtLink v-if="canSeeFestejos" to="/festejos" class="transition hover:text-gold" active-class="text-gold">Festejos</NuxtLink>
         <NuxtLink v-if="alimentacionOpen" to="/alimentacion-complementaria" class="flex items-center gap-2 transition hover:text-gold" active-class="text-gold">
           Alimentación Complementaria
@@ -205,6 +210,15 @@ async function handleLogout() {
         @click="mobileNavOpen = false"
       >
         Noticias
+      </NuxtLink>
+      <NuxtLink
+        v-if="canSeeEvents"
+        to="/eventos"
+        class="rounded-xl2 px-3 py-2.5 transition hover:bg-gold-light hover:text-gold"
+        active-class="!bg-gold-light !text-gold"
+        @click="mobileNavOpen = false"
+      >
+        Eventos
       </NuxtLink>
       <NuxtLink
         v-if="canSeeFestejos"

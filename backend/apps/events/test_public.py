@@ -238,3 +238,14 @@ def test_system_fields_offer_and_accept_only_real_data():
     admin = User.objects.create_user(email="a@x.com", password="ClaveSegura123", is_staff=True)
     row = jwt_client(admin).get(f"/api/admin/event-registrations/{registration.id}/").json()
     assert [a["value"] for a in row["answers_display"]] == ["Mío", "Solo vendo"]
+
+
+def test_private_edit_token_is_never_stored_in_analytics():
+    from apps.core.models import PageView
+
+    response = APIClient().post(
+        "/api/analytics/pageview/", {"session_id": "s", "path": "/eventos/x/inscripcion?token=SECRETO&ref=qr"}, format="json"
+    )
+    assert response.status_code == 201, response.content
+    APIClient().post("/api/analytics/pageview/", {"session_id": "s", "path": "/eventos/x/inscripcion/?token=SECRETO"}, format="json")
+    assert sorted(PageView.objects.values_list("path", flat=True)) == ["/eventos/x/inscripcion/", "/eventos/x/inscripcion?ref=qr"]

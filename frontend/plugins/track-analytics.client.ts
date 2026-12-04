@@ -27,7 +27,8 @@ export default defineNuxtPlugin(() => {
 
     try {
       // Falla silenciosa: nunca debe interrumpir la navegación de la usuaria.
-      analyticsService.track(path, sessionId).catch(() => {});
+      // Los enlaces privados (?token=…) no se mandan a la analítica.
+      analyticsService.track(path.replace(/([?&])token=[^&#]*&?/, "$1").replace(/[?&]$/, ""), sessionId).catch(() => {});
     } catch {
       // ignore
     }

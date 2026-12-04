@@ -107,6 +107,9 @@ se abre el formulario de inscripción del evento. Todo detrás de `events_module
 4. Mensajes de WhatsApp y descarga a Excel.
 5. Tests (flag, permisos, aprobación, comprobante solo con cuota) y entrada en `HISTORIAL.md`.
 
+## Recuerdos (2026-12-04)
+✅ Reseña y galería de los eventos realizados (`/eventos`), con envíos de usuarias moderados. Ver `HISTORIAL.md`.
+
 ## Festival del 2026-11-28
 Lista de inscritos: `C:\Proyectos\Stephania\inscritos-fest-2026-11-28.tsv` (fuera del repo
 porque tiene teléfonos). Cargar en producción, tras desplegar, con:
