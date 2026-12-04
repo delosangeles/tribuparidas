@@ -121,13 +121,7 @@ onBeforeUnmount(() => {
 
         <!-- Banner actual -->
         <div class="w-full">
-          <a
-            v-if="activeNews[currentNewsIndex]?.link"
-            :href="activeNews[currentNewsIndex].link"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="block w-full"
-          >
+          <NewsLink v-if="activeNews[currentNewsIndex]" :item="activeNews[currentNewsIndex]" class="block w-full">
             <picture>
               <source
                 media="(max-width: 767px)"
@@ -140,20 +134,7 @@ onBeforeUnmount(() => {
                 class="w-full h-auto block"
               />
             </picture>
-          </a>
-
-          <picture v-else>
-            <source
-              media="(max-width: 767px)"
-              :srcset="activeNews[currentNewsIndex].image_mobile"
-            />
-
-            <img
-              :src="activeNews[currentNewsIndex].image_desktop"
-              :alt="activeNews[currentNewsIndex].title"
-              class="w-full h-auto block"
-            />
-          </picture>
+          </NewsLink>
         </div>
 
         <!-- Flecha anterior -->

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { News, NewsFormPayload, NewsVisibility } from "~/types";
+import { eventsService } from "~/services/events.service";
+import type { AdminEvent, News, NewsFormPayload, NewsVisibility } from "~/types";
 
 const props = withDefaults(
   defineProps<{
@@ -21,6 +22,7 @@ const form = reactive({
   title: props.initial?.title || "",
   description: props.initial?.description || "",
   link: props.initial?.link || "",
+  event: (props.initial?.event ?? "") as number | "",
   published_at: props.initial?.published_at
     ? formatDateTimeLocal(props.initial.published_at)
     : "",
@@ -31,6 +33,15 @@ const form = reactive({
   is_active: props.initial?.is_active ?? true,
   // Obligatorio: sin valor por defecto para que quien crea la noticia elija.
   visibility: (props.initial?.visibility || "") as NewsVisibility | "",
+});
+
+const events = ref<AdminEvent[]>([]);
+onMounted(async () => {
+  try {
+    events.value = (await eventsService.list()).data;
+  } catch {
+    // Sin la lista, la noticia se puede guardar igual y conserva el evento que tenía.
+  }
 });
 
 const desktopFile = ref<File | null>(null);
@@ -75,6 +86,7 @@ function handleSubmit() {
     title: form.title,
     description: form.description,
     link: form.link,
+    event: form.event,
     published_at: form.published_at,
     expires_at: form.expires_at,
     order: Number(form.order),
@@ -118,6 +130,22 @@ function handleSubmit() {
           class="field"
           placeholder="Escribe una descripción para la noticia..."
         />
+      </div>
+
+      <div class="sm:col-span-2 lg:col-span-3">
+        <label class="mb-1 block text-sm font-medium text-ink" for="news-event">
+          Evento (el banner abre su formulario de inscripción)
+        </label>
+
+        <select id="news-event" v-model="form.event" class="field">
+          <option value="">Sin evento: usar el enlace</option>
+          <option v-if="initial?.event && !events.some((e) => e.id === initial?.event)" :value="initial.event">Evento actual</option>
+          <option v-for="e in events" :key="e.id" :value="e.id">{{ e.name }} ({{ e.starts_on }})</option>
+        </select>
+
+        <p class="mt-1 text-xs text-muted">
+          Si eliges un evento, tiene prioridad sobre el enlace. Los visitantes solo pueden abrirlo cuando el módulo de Eventos esté lanzado.
+        </p>
       </div>
 
       <div class="sm:col-span-2">

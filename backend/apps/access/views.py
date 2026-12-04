@@ -15,7 +15,7 @@ User = get_user_model()
 
 
 def madrinas_queryset():
-    return User.objects.filter(module_access__isnull=False).distinct().prefetch_related("module_access__categories").order_by("first_name", "email")
+    return User.objects.filter(module_access__isnull=False).distinct().prefetch_related("module_access__categories", "module_access__events").order_by("first_name", "email")
 
 
 class MadrinaListView(APIView):
@@ -56,6 +56,7 @@ class MadrinaDetailView(APIView):
                     defaults={k: e[k] for k in ("can_add", "can_approve", "can_edit", "can_delete", "can_change_author")},
                 )
                 access.categories.set(e.get("categories", []))
+                access.events.set(e.get("events", []))
         log_activity(request.user, "madrina_updated", f"{request.user.email} asignó accesos a {user.email}: {', '.join(modules)}.", target=user)
         return Response(MadrinaSerializer(madrinas_queryset().get(pk=user.pk)).data)
 

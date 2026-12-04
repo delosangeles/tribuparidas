@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { blogService } from "~/services/blog.service";
+import { eventsService } from "~/services/events.service";
 import { madrinaService, type Madrina, type MadrinaAccessPayload } from "~/services/madrina.service";
 import { userService } from "~/services/user.service";
-import type { AdminAction, AdminModule, BlogCategory, User } from "~/types";
+import type { AdminAction, AdminEvent, AdminModule, BlogCategory, User } from "~/types";
 
 definePageMeta({ layout: "admin", middleware: "superadmin" });
 
@@ -13,6 +14,7 @@ const MODULES: { key: AdminModule; label: string; hint: string; icon: string }[]
   { key: "usuarios", label: "Usuarios", hint: "Aprobar (activar) y editar usuarias. No toca cuentas de administradoras.", icon: "users" },
   { key: "festejos", label: "Festejos", hint: "Aprobar, agregar, editar y eliminar festejos.", icon: "gift" },
   { key: "alimentacion", label: "Alimentación complementaria", hint: "Guías, recetas, alimentos y catálogos. «Aprobar» = publicar y ocultar.", icon: "leaf" },
+  { key: "eventos", label: "Eventos", hint: "Ver inscripciones y datos de los eventos que le asignes. «Aprobar» = aprobar inscripciones y pagos.", icon: "calendar" },
 ];
 const ACTIONS: { key: AdminAction; label: string }[] = [
   { key: "add", label: "Agregar" },
@@ -23,15 +25,17 @@ const ACTIONS: { key: AdminAction; label: string }[] = [
 
 const madrinas = ref<Madrina[]>([]);
 const categories = ref<BlogCategory[]>([]);
+const events = ref<AdminEvent[]>([]);
 const loading = ref(false);
 const error = ref("");
 
 async function load() {
   loading.value = true;
   try {
-    const [m, c] = await Promise.all([madrinaService.list(), blogService.categories({ is_active: true })]);
+    const [m, c, e] = await Promise.all([madrinaService.list(), blogService.categories({ is_active: true }), eventsService.list()]);
     madrinas.value = m.data;
     categories.value = c.data.results;
+    events.value = e.data;
   } catch (err) {
     error.value = useErrorMessage(err);
   } finally {
@@ -48,17 +52,22 @@ function summarize(access: Madrina["access"][number]) {
     ...ACTIONS.filter((a) => access[`can_${a.key}` as const]).map((a) => a.label.toLowerCase()),
     ...(access.module === "blog" && access.can_change_author ? ["cambiar autor"] : []),
   ].join(", ");
-  const scope = access.module === "blog" ? (access.categories.length ? ` · ${access.categories.map((c) => c.name).join(", ")}` : " · todas las categorías") : "";
+  const scope =
+    access.module === "blog"
+      ? access.categories.length ? ` · ${access.categories.map((c) => c.name).join(", ")}` : " · todas las categorías"
+      : access.module === "eventos"
+        ? access.events.length ? ` · ${access.events.map((e) => e.name).join(", ")}` : " · todos los eventos"
+        : "";
   return `${moduleLabel(access.module)}: ${actions}${scope}`;
 }
 
 // ---- editor (crear o editar)
-type ModuleForm = { enabled: boolean; can_add: boolean; can_approve: boolean; can_edit: boolean; can_delete: boolean; can_change_author: boolean; categories: number[] };
-const emptyModuleForm = (): ModuleForm => ({ enabled: false, can_add: false, can_approve: false, can_edit: false, can_delete: false, can_change_author: false, categories: [] });
+type ModuleForm = { enabled: boolean; can_add: boolean; can_approve: boolean; can_edit: boolean; can_delete: boolean; can_change_author: boolean; categories: number[]; events: number[] };
+const emptyModuleForm = (): ModuleForm => ({ enabled: false, can_add: false, can_approve: false, can_edit: false, can_delete: false, can_change_author: false, categories: [], events: [] });
 
 const showEditor = ref(false);
 const target = ref<{ id: number; label: string } | null>(null);
-const form = reactive<Record<AdminModule, ModuleForm>>({ blog: emptyModuleForm(), usuarios: emptyModuleForm(), festejos: emptyModuleForm(), alimentacion: emptyModuleForm() });
+const form = reactive<Record<AdminModule, ModuleForm>>({ blog: emptyModuleForm(), usuarios: emptyModuleForm(), festejos: emptyModuleForm(), alimentacion: emptyModuleForm(), eventos: emptyModuleForm() });
 const saving = ref(false);
 const editorError = ref("");
 
@@ -90,6 +99,7 @@ function resetForm(m?: Madrina) {
           can_delete: access.can_delete,
           can_change_author: access.can_change_author,
           categories: access.categories.map((c) => c.id),
+          events: access.events.map((e) => e.id),
         }
       : emptyModuleForm();
   }
@@ -115,6 +125,13 @@ function pick(u: User) {
   search.value = "";
 }
 
+function toggleEvent(id: number) {
+  const list = form.eventos.events;
+  const index = list.indexOf(id);
+  if (index === -1) list.push(id);
+  else list.splice(index, 1);
+}
+
 function toggleCategory(id: number) {
   const list = form.blog.categories;
   const index = list.indexOf(id);
@@ -135,6 +152,7 @@ async function save() {
     can_delete: form[m.key].can_delete,
     can_change_author: m.key === "blog" ? form.blog.can_change_author : false,
     categories: m.key === "blog" ? form.blog.categories : [],
+    events: m.key === "eventos" ? form.eventos.events : [],
   }));
   if (!access.length) {
     editorError.value = "Activa al menos un módulo.";
@@ -258,6 +276,19 @@ async function confirmRemove() {
                     <label v-for="c in categories" :key="c.id" class="flex items-center gap-2 text-sm text-ink">
                       <input type="checkbox" class="h-4 w-4 rounded border-line" :checked="form.blog.categories.includes(c.id)" @change="toggleCategory(c.id)" />
                       {{ c.name }}
+                    </label>
+                  </div>
+                </template>
+
+                <template v-if="m.key === 'eventos'">
+                  <p class="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">Eventos que puede ver</p>
+                  <p class="text-xs text-muted">
+                    Sin marcar ninguno, aplica a todos los eventos. Con eventos marcados solo ve esos y no puede crear eventos nuevos.
+                  </p>
+                  <div class="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                    <label v-for="e in events" :key="e.id" class="flex items-center gap-2 text-sm text-ink">
+                      <input type="checkbox" class="h-4 w-4 rounded border-line" :checked="form.eventos.events.includes(e.id)" @change="toggleEvent(e.id)" />
+                      {{ e.name }}
                     </label>
                   </div>
                 </template>

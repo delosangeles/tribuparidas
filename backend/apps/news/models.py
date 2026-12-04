@@ -37,6 +37,16 @@ class News(TimeStampedModel):
         blank=True,
     )
 
+    # Si tiene evento, el clic en el banner abre su formulario de inscripción (tiene prioridad sobre `link`).
+    event = models.ForeignKey(
+        "events.Event",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="news",
+        verbose_name="Evento",
+    )
+
     published_at = models.DateTimeField(
         "Fecha de publicación",
     )

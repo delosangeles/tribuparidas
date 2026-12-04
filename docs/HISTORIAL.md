@@ -350,3 +350,40 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - **Al desplegar:** `migrate` (core 0010, events 0001, portal 0005, users 0011) y luego cargar la lista del fest (ver `docs/MODULO_EVENTOS.md`).
 - Nota de pruebas: `apps/core/tests.py::…analytics…` falla en SQLite también sin estos cambios (ordenamiento de `last_pages`). Hay que verificarlo en Postgres.
 - **Desplegado 2026-11-28 ~04:00 UTC** (`063b814`, backend y frontend). Respaldo previo en el droplet: `/root/backup-pre-eventos-20261128-0403.sql`. Lista del fest cargada como evento «Festival de emprendimientos» (2026-11-28, etiqueta «Fest»): 34 inscritos, 23 enlazados. Monastika se desenlazó a mano porque el cruce la unió a «Odin artesanal» por el WhatsApp compartido de la responsable; lo explica la nota del inscrito. **Ojo:** si se vuelve a correr el comando, la enlazará de nuevo. 47 emprendimientos aprobados siguen sin dueña.
+
+### Módulo de Eventos: alcance definido (solo planificación, sin código)
+- Se acordó con la usuaria el flujo **banner de noticias → formulario de inscripción personalizable por evento** (campos creados desde `/admin`, comprobante de pago solo si el evento tiene cuota, inscripción de usuarias y visitantes con aprobación del admin, editable, pago revisado a mano, mensajes de WhatsApp solo como enlace `wa.me`). Detalle y orden de construcción en `docs/MODULO_EVENTOS.md` («Alcance acordado (2026-12-01)»).
+- Pendiente: implementar (modelos `EventField`/`EventRegistration`, `News.event`, admin, formulario público, tests, flag `events_module`).
+
+### Módulo de Eventos — paso 1: admin de eventos, constructor del formulario y bandeja de inscripciones
+- **Backend (`apps/events`, migración `0002_inscripciones`):** `Event` suma `slug` (único; la migración rellena los eventos existentes), `registration_open`, `has_fee`, `fee_amount`, `payment_info` y `whatsapp_templates`. Modelos nuevos: `EventField` (campos del formulario: sí/no, elegir una, elegir varias, número, texto corto/largo, fecha, archivo), `EventRegistration` (usuaria o visitante, siempre nace «pendiente», `answers` por id de campo, `payment_status`, `payment_proof`, `edit_token` para que el visitante edite) y `EventRegistrationFile`.
+- **API (solo equipo admin):** `/api/admin/events/` ahora es CRUD completo (con `registrations_count` y `pending_count`) y `POST …/<id>/fields/reorder/`; `/api/admin/event-fields/?event=<id>`; `/api/admin/event-registrations/` con filtros (`event`, `status`, `payment_status`, `search` por nombre o dígitos del WhatsApp) y acciones `approve`, `reject`, `verify-payment`, `reject-payment` (el pago solo se revisa si el evento tiene cuota y hay comprobante). El PATCH de una inscripción solo guarda `admin_notes`.
+- **WhatsApp sin integración:** `services.whatsapp_messages()` arma los mensajes (plantilla del evento o la predeterminada, con `{nombre}`, `{evento}`, `{enlace}`); el admin los abre como enlace `wa.me` y el equipo los envía a mano. `is_events_module_live()` ya existe en `services.py` (aún sin uso: no hay nada público).
+- **Frontend:** página `/admin/eventos` (`pages/admin/eventos.vue`) con pestañas Datos / Formulario / Inscripciones; componentes `components/events/` (`EventDetailsForm`, `EventFormBuilder`, `EventRegistrations`), `services/events.service.ts`, `types/events.ts` y enlace «Eventos» en `AdminSidebar`.
+- **Tests:** `apps/events/tests.py` (CRUD y slug, validación y orden de campos, aprobación y flujo de pago, filtros y permisos, mensajes de WhatsApp, flag). Con SQLite temporal pasan los 10 de `events`; `apps/core/tests.py::…analytics…` sigue fallando en SQLite como antes.
+- **Pendiente:** paso 2 (formulario público `/eventos/<slug>/inscripcion`, edición con token, subida del comprobante, límite de envíos y campo trampa anti-bots, flag en API y frontend), paso 3 (`News.event` y clic del banner), paso 4 (descarga a Excel) y el campo opcional «valor de la compra».
+- **Al desplegar:** `migrate` (events 0002); respaldar la base antes. Sin cambios para usuarias: no hay nada público todavía.
+
+### Módulo de Eventos — madrinas por evento
+- Nuevo módulo de madrina **«Eventos»** (`ModuleAccess.Module.EVENTOS`, migración `access/0004_modulo_eventos`) con campo `events` (vacío = todos los eventos). Las acciones (agregar, aprobar, editar, eliminar) se marcan en `/admin/madrinas`.
+- La API de eventos (`/api/admin/events/`, `event-fields`, `event-registrations`) pasó de `IsAdminUser` a permisos por módulo (`module_permission("eventos", …)`) y filtra por los eventos asignados (`events_scope`). Una madrina limitada a ciertos eventos no ve los demás (404) ni crea eventos nuevos; «aprobar» cubre aprobar/rechazar inscripciones y verificar pagos.
+- Frontend: `AdminModule` suma `eventos`, `authStore.can(..., eventId)` y `canCreateEvents()`, enlace del menú y `MODULE_ROUTES` con `eventos`; `/admin/eventos` oculta botones según permiso.
+- Tests: 4 nuevos en `apps/events/tests.py`. Backend (`events`, `access`, `alimentacion`, `festejos`): 100 pasan con SQLite temporal. `nuxt build` compila.
+- **Al desplegar:** `migrate` (access 0004, events 0002) con respaldo previo.
+
+### Módulo de Eventos — formulario público de inscripción y banner de noticias
+- **API pública** (`apps/events/public_views.py`, validación en `registration.py`): `GET/POST /api/events/<slug>/registration/` y `GET/PATCH /api/events/registrations/<token>/`. Inscriben visitantes y cuentas (también sin aprobar y «solo portal»: se sumó `/api/events/` en `apps/portal/authentication.py`); una por cuenta; todo nace «pendiente» y cambiar los datos vuelve a «pendiente». Subir solo el comprobante (se puede con inscripciones cerradas) no quita la aprobación; verificado no se reemplaza; rechazada no se edita.
+- **Seguridad:** límite de envíos (`event_register` 20/h, `event_edit` 60/h), campo trampa, archivos validados por contenido (imagen real o PDF) y guardados con nombre aleatorio. Los archivos quedan en `/media` (protegidos solo por el nombre no adivinable).
+- **Noticias:** `News.event` (migración `news/0003`); `event_slug` solo se entrega si el formulario se puede abrir. Selector de evento en `NewsForm`; `components/news/NewsLink.vue` en la portada y `/noticias`.
+- **Frontend:** `pages/eventos/[slug]/inscripcion.vue` (el campo del comprobante solo aparece con cuota), `isEventsLive` en el store y excepción de `/eventos/` en `auth.global.ts` para cuentas sin aprobar.
+- **Corregido:** en `/admin/eventos`, aprobar una inscripción cerraba el detalle (la página volvía a mostrar el indicador de carga).
+- **Tests:** `apps/events/test_public.py`. Recorrido en navegador (Edge) con base temporal: banner → inscripción → comprobante → aprobar y verificar pago en admin, sin errores de consola.
+- **Pendiente:** descarga a Excel, estadísticas por evento, publicaciones/galería, valor de la compra.
+- **Al desplegar:** respaldo; `migrate` (events 0002, access 0004, news 0003); revisar que `FRONTEND_URL` en producción incluya `/directorio` (de ahí salen los enlaces de WhatsApp); `events_module` sigue apagado hasta lanzarlo en `/admin/lanzamiento`.
+
+### Módulo de Eventos — datos de la cuenta y campos con datos del sistema
+- El formulario público toma nombre y WhatsApp de la cuenta con sesión (`prefill` en la API); a visitantes nunca se les devuelven datos.
+- Tipos de campo nuevos (`apps/events/sources.py`, migración `events/0003`): **«Mi emprendimiento»** (solo los aprobados donde la persona es dueña: `Business.owner` o `BusinessOwner` con rol dueña; exige sesión), **«Emprendimiento del directorio»** y **«Categoría»**. Se guarda `{id, name}` y el servidor valida que la opción sea permitida.
+- **Corregido antes de desplegar:** la migración `events/0002` fallaba en Postgres (índice `_like` del `slug` duplicado); SQLite no lo detectaba. Probada en Postgres 16 con eventos existentes.
+- **Al desplegar:** `migrate` (events 0002 y 0003, access 0004, news 0003).
+- Producción no definía `FRONTEND_URL` (los enlaces saldrían a `localhost`): `config/settings/prod.py` ahora usa `https://tribuparidas.com` por defecto.

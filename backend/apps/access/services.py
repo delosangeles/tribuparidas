@@ -18,7 +18,7 @@ def get_access(user, module):
         return None
     cache = user.__dict__.setdefault("_module_access_cache", {})
     if module not in cache:
-        cache[module] = user.module_access.filter(module=module).prefetch_related("categories").first()
+        cache[module] = user.module_access.filter(module=module).prefetch_related("categories", "events").first()
     return cache[module]
 
 
@@ -42,9 +42,22 @@ def blog_scope(user):
     return ids or ALL
 
 
-def can(user, module, action, category_id=None):
+def events_scope(user):
+    """Eventos que puede administrar: ALL, un set de ids, o None si no tiene acceso."""
+    if not user or not user.is_authenticated:
+        return None
+    if user.is_staff:
+        return ALL
+    access = get_access(user, "eventos")
+    if access is None:
+        return None
+    ids = {e.id for e in access.events.all()}
+    return ids or ALL
+
+
+def can(user, module, action, category_id=None, event_id=None):
     """¿Puede hacer `action` en `module`? En el blog, si se indica la categoría,
-    también debe estar dentro de su alcance."""
+    y en eventos, si se indica el evento, también debe estar dentro de su alcance."""
     if not user or not user.is_authenticated:
         return False
     if user.is_staff:
@@ -55,6 +68,9 @@ def can(user, module, action, category_id=None):
     if module == "blog" and category_id is not None:
         scope = blog_scope(user)
         return scope == ALL or category_id in scope
+    if module == "eventos" and event_id is not None:
+        scope = events_scope(user)
+        return scope == ALL or event_id in scope
     return True
 
 
@@ -78,11 +94,13 @@ def module_access_payload(user):
     if user.is_staff:
         return None
     payload = {}
-    for access in user.module_access.prefetch_related("categories"):
+    for access in user.module_access.prefetch_related("categories", "events"):
         payload[access.module] = {
             **{action: getattr(access, f"can_{action}") for action in ACTIONS},
             "categories": [c.slug for c in access.categories.all()] or None,  # None = todas
         }
+        if access.module == "eventos":
+            payload[access.module]["events"] = [e.id for e in access.events.all()] or None  # None = todos
         if access.module == "blog":
             payload[access.module]["change_author"] = access.can_change_author
     return payload

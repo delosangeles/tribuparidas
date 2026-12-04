@@ -27,13 +27,19 @@ export const useAuthStore = defineStore("auth", () => {
     return isAdmin.value || Boolean(moduleAccess.value?.[module]);
   }
 
-  /** ¿Puede hacer `action` en el módulo? En el blog se puede indicar la categoría (slug). El servidor siempre lo vuelve a validar. */
-  function can(module: AdminModule, action: AdminAction, categorySlug?: string) {
+  /** ¿Puede hacer `action` en el módulo? En el blog se puede indicar la categoría (slug); en eventos, el id del evento. El servidor siempre lo vuelve a validar. */
+  function can(module: AdminModule, action: AdminAction, categorySlug?: string, eventId?: number) {
     if (isAdmin.value) return true;
     const access = moduleAccess.value?.[module];
     if (!access || !access[action]) return false;
     if (module === "blog" && categorySlug && access.categories) return access.categories.includes(categorySlug);
+    if (module === "eventos" && eventId !== undefined && access.events) return access.events.includes(eventId);
     return true;
+  }
+
+  /** Eventos: ¿puede crear eventos nuevos? Solo con permiso «agregar» y sin limitarla a ciertos eventos. */
+  function canCreateEvents() {
+    return isAdmin.value || Boolean(moduleAccess.value?.eventos?.add && !moduleAccess.value.eventos.events);
   }
 
   /** Solo blog: ¿puede elegir/cambiar la autora de un artículo? */
@@ -129,6 +135,7 @@ export const useAuthStore = defineStore("auth", () => {
     isMadrina,
     canAccessAdmin,
     hasModule,
+    canCreateEvents,
     canChangeBlogAuthor,
     can,
     login,

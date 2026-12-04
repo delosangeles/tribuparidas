@@ -7,11 +7,16 @@ publicaciones, galería, estadísticas por evento) se construye encima de esto;
 ver docs/MODULO_EVENTOS.md. Se lanzará con el flag `events_module`.
 """
 
+import secrets
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+from django.utils.text import slugify
 
 from apps.businesses.models import Business
 from apps.core.models import TimeStampedModel
+from apps.core.validators import validate_image_file, validate_pdf_file
 
 
 class Event(TimeStampedModel):
@@ -30,11 +35,29 @@ class Event(TimeStampedModel):
     description = models.TextField(blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
+    # Inscripción (formulario personalizable). Ver docs/MODULO_EVENTOS.md.
+    slug = models.SlugField(max_length=170, unique=True, blank=True)
+    registration_open = models.BooleanField("Inscripciones abiertas", default=False)
+    has_fee = models.BooleanField("Tiene cuota", default=False)
+    fee_amount = models.PositiveIntegerField("Valor de la cuota (COP)", null=True, blank=True)
+    payment_info = models.TextField("Datos para pagar", blank=True, help_text="Banco, Nequi, etc.")
+    # Plantillas de los mensajes de WhatsApp (clave → texto). Lo que falte usa el predeterminado.
+    whatsapp_templates = models.JSONField(default=dict, blank=True)
+
     class Meta:
         ordering = ["-starts_on", "-id"]
 
     def __str__(self):
         return f"{self.name} ({self.starts_on})"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name)[:150] or "evento"
+            slug, n = base, 2
+            while Event.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug, n = f"{base}-{n}", n + 1
+            self.slug = slug
+        super().save(*args, **kwargs)
 
     @property
     def label(self):
@@ -43,6 +66,11 @@ class Event(TimeStampedModel):
     @property
     def last_day(self):
         return self.ends_on or self.starts_on
+
+    @property
+    def accepts_registrations(self):
+        """Abiertas por el equipo y el evento todavía no pasó."""
+        return self.registration_open and self.last_day >= timezone.localdate()
 
 
 class EventParticipant(TimeStampedModel):
@@ -72,3 +100,101 @@ class EventParticipant(TimeStampedModel):
 
     def __str__(self):
         return f"{self.brand_name or self.responsible_name} · {self.event}"
+
+
+def validate_proof_file(file):
+    """Comprobantes y archivos del formulario: imagen (JPG/PNG/WEBP) o PDF."""
+    if str(getattr(file, "name", "")).lower().endswith(".pdf"):
+        validate_pdf_file(file)
+    else:
+        validate_image_file(file)
+
+
+class EventField(TimeStampedModel):
+    """Campo personalizado del formulario de inscripción de un evento. Nombre y
+    WhatsApp son fijos; el resto lo arma el equipo desde /admin."""
+
+    class Kind(models.TextChoices):
+        YES_NO = "yes_no", "Sí / No"
+        CHOICE = "choice", "Elegir una opción"
+        MULTI = "multi", "Elegir varias opciones"
+        NUMBER = "number", "Número"
+        TEXT = "text", "Texto corto"
+        TEXTAREA = "textarea", "Texto largo"
+        DATE = "date", "Fecha"
+        FILE = "file", "Archivo o imagen"
+        # Opciones tomadas del sistema (ver sources.py).
+        MY_BUSINESS = "my_business", "Mi emprendimiento (solo su dueña)"
+        BUSINESS = "business", "Emprendimiento del directorio"
+        CATEGORY = "category", "Categoría"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="fields")
+    label = models.CharField(max_length=200)
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.TEXT)
+    options = models.JSONField(default=list, blank=True, help_text="Para «elegir»: lista de opciones.")
+    required = models.BooleanField(default=False)
+    help_text = models.CharField(max_length=300, blank=True)
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["event", "order", "id"]
+
+    def __str__(self):
+        return f"{self.label} · {self.event}"
+
+
+class EventRegistration(TimeStampedModel):
+    """Inscripción al evento (usuaria registrada o visitante). Siempre nace
+    pendiente: el equipo la aprueba o rechaza. Las respuestas del formulario
+    van por id de campo, así renombrar un campo no rompe lo ya enviado."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        APPROVED = "approved", "Aprobada"
+        REJECTED = "rejected", "Rechazada"
+
+    class PaymentStatus(models.TextChoices):
+        NOT_REQUIRED = "not_required", "Sin cuota"
+        MISSING = "missing", "Falta comprobante"
+        UPLOADED = "uploaded", "Comprobante por revisar"
+        VERIFIED = "verified", "Pago verificado"
+        REJECTED = "rejected", "Comprobante rechazado"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="registrations")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="event_registrations")
+    name = models.CharField(max_length=200)
+    whatsapp = models.CharField(max_length=30)
+    answers = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    payment_status = models.CharField(max_length=14, choices=PaymentStatus.choices, default=PaymentStatus.NOT_REQUIRED)
+    payment_proof = models.FileField(upload_to="events/proofs/", blank=True, validators=[validate_proof_file])
+    # Enlace privado de edición para visitantes sin cuenta.
+    edit_token = models.CharField(max_length=64, unique=True, editable=False)
+    participant = models.ForeignKey(EventParticipant, on_delete=models.SET_NULL, null=True, blank=True, related_name="registrations")
+    admin_notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["event", "status"])]
+
+    def __str__(self):
+        return f"{self.name} · {self.event}"
+
+    def save(self, *args, **kwargs):
+        if not self.edit_token:
+            self.edit_token = secrets.token_urlsafe(32)
+        super().save(*args, **kwargs)
+
+
+class EventRegistrationFile(TimeStampedModel):
+    """Archivo subido en un campo de tipo «archivo» del formulario."""
+
+    registration = models.ForeignKey(EventRegistration, on_delete=models.CASCADE, related_name="files")
+    field = models.ForeignKey(EventField, on_delete=models.CASCADE, related_name="+")
+    file = models.FileField(upload_to="events/files/", validators=[validate_proof_file])
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["registration", "field"], name="un_archivo_por_campo")]

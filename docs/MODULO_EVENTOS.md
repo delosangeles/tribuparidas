@@ -57,6 +57,56 @@ Para que el origen sirva en un evento, el QR/enlace del evento debe llevar `?ref
 5. Pestaña de estadísticas por evento (lo de arriba) en el admin y en el portal de cada expositora.
 6. Tests: lanzamiento (flag), permisos, cruce, estadísticas.
 
+## Alcance acordado (2026-12-01): banner de noticias → formulario de inscripción
+
+**Flujo:** la noticia (banner del carrusel) se vincula a un evento. Al hacer clic en el banner
+se abre el formulario de inscripción del evento. Todo detrás de `events_module`.
+
+### Noticias
+- `News.event` (FK opcional a `Event`). Si la noticia tiene evento, el clic lleva a
+  `/eventos/<slug>/inscripcion`; si no, sigue usando `link`. Fechas, orden y visibilidad
+  siguen siendo los de la noticia.
+
+### Formulario personalizable por evento (constructor en `/admin`)
+- Modelo `EventField`: evento, etiqueta, tipo, opciones, obligatorio, texto de ayuda, orden, activo.
+- Tipos: sí/no, elegir una opción (ej. sede Cali / Palmira), elegir varias, número (cantidad de
+  personas), texto corto, texto largo, fecha, archivo/imagen.
+- Campos fijos siempre presentes: nombre y WhatsApp (se autocompletan si hay sesión).
+- Las respuestas se guardan como JSON por id de campo (cambiar una etiqueta no rompe lo ya enviado).
+
+### Cuota y comprobante
+- `Event.has_fee` (+ valor y datos para pagar: banco, Nequi, etc.).
+- El campo «Sube tu comprobante de pago» **solo aparece si el evento tiene costo**. Es opcional
+  al inscribirse y se puede subir después, porque la inscripción es editable.
+- Pago revisado **a mano** por el admin (sin pasarela).
+
+### Inscripciones (`EventRegistration`)
+- Pueden inscribirse **usuarias registradas y visitantes** (sin cuenta piden nombre + WhatsApp).
+- **Toda inscripción queda «pendiente» hasta que el admin la aprueba** (o rechaza). El admin
+  puede enlazarla a una cuenta o emprendimiento con el cruce que ya existe (`EventParticipant`).
+- **Editable** por la persona: con sesión, desde su cuenta; visitantes, con un enlace privado
+  con token que se muestra al enviar y que va en el mensaje de WhatsApp. Se bloquea si el admin
+  la rechaza.
+- Estado de pago aparte: sin cuota / falta comprobante / comprobante subido / verificado / rechazado.
+- Admin: tabla con filtros (estado, sede, pago), totales (inscritas, personas, por sede), ver
+  el comprobante, aprobar/rechazar, descarga a Excel.
+
+### WhatsApp (sin integración)
+- Solo se **genera el mensaje**: botón en el admin que abre `https://wa.me/<tel>?text=<mensaje>`
+  para que el equipo lo envíe a mano. Plantillas editables por evento (inscripción recibida,
+  aprobada, falta comprobante, rechazada).
+
+### Seguridad del formulario público
+- Límite de envíos por IP, campo trampa anti-bots, `validate_image_file` (y PDF) en comprobantes,
+  nunca exponer inscripciones de otras personas, token de edición largo y no adivinable.
+
+### Orden de construcción
+1. ✅ (2026-12-01) Modelos `EventField` / `EventRegistration` + constructor y bandeja de inscripciones en `/admin/eventos`.
+2. ✅ (2026-12-03) Formulario público + edición + subida del comprobante.
+3. ✅ (2026-12-03) Vínculo `News.event` y clic del banner.
+4. Mensajes de WhatsApp y descarga a Excel.
+5. Tests (flag, permisos, aprobación, comprobante solo con cuota) y entrada en `HISTORIAL.md`.
+
 ## Festival del 2026-11-28
 Lista de inscritos: `C:\Proyectos\Stephania\inscritos-fest-2026-11-28.tsv` (fuera del repo
 porque tiene teléfonos). Cargar en producción, tras desplegar, con:

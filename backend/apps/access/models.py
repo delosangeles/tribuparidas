@@ -13,6 +13,7 @@ class ModuleAccess(models.Model):
         BLOG = "blog", "Blog"
         FESTEJOS = "festejos", "Festejos"
         ALIMENTACION = "alimentacion", "Alimentación complementaria"
+        EVENTOS = "eventos", "Eventos"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="module_access")
     module = models.CharField(max_length=20, choices=Module.choices)
@@ -23,6 +24,8 @@ class ModuleAccess(models.Model):
     # Solo blog: elegir/cambiar la autora de un artículo.
     can_change_author = models.BooleanField(default=False)
     categories = models.ManyToManyField("blog.BlogCategory", blank=True, related_name="madrinas")
+    # Solo eventos: a qué eventos aplica (vacío = todos).
+    events = models.ManyToManyField("events.Event", blank=True, related_name="madrinas")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

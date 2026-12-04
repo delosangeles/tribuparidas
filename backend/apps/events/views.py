@@ -1,29 +1,273 @@
+from django.db import transaction
 from django.db.models import Count, Q
-from rest_framework import permissions, serializers, viewsets
+from django.utils import timezone
+from rest_framework import serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
 
-from .models import Event
+from apps.access.services import ALL, events_scope, module_permission
+
+from .models import Event, EventField, EventRegistration
+from .services import resolve_payment_status, whatsapp_messages
+
+# Equipo admin (is_staff) = todo. Una madrina con el módulo «eventos» hace solo las
+# acciones que tenga marcadas y solo en los eventos que le asignaron (`apps/access`).
+EventsPermission = module_permission(
+    "eventos",
+    {"list": "view", "retrieve": "view", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
+)
+EventFieldsPermission = module_permission(
+    "eventos",
+    {"list": "view", "retrieve": "view", "create": "edit", "update": "edit", "partial_update": "edit", "destroy": "edit"},
+)
+RegistrationsPermission = module_permission(
+    "eventos",
+    {
+        "list": "view", "retrieve": "view", "partial_update": "edit", "destroy": "delete",
+        "approve": "approve", "reject": "approve", "verify_payment": "approve", "reject_payment": "approve",
+    },
+)
+
+
+def scope_to_events(queryset, user, lookup):
+    """Deja solo lo de los eventos que la persona puede administrar."""
+    scope = events_scope(user)
+    if scope is None:
+        return queryset.none()
+    return queryset if scope == ALL else queryset.filter(**{f"{lookup}__in": scope})
 
 
 class AdminEventSerializer(serializers.ModelSerializer):
     participants_count = serializers.IntegerField(read_only=True)
     linked_count = serializers.IntegerField(read_only=True)
+    registrations_count = serializers.IntegerField(read_only=True)
+    pending_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Event
-        fields = ["id", "name", "kind", "short_label", "label", "starts_on", "ends_on", "location", "participants_count", "linked_count"]
+        fields = [
+            "id", "name", "kind", "short_label", "label", "slug", "starts_on", "ends_on", "location", "description",
+            "registration_open", "has_fee", "fee_amount", "payment_info", "whatsapp_templates",
+            "participants_count", "linked_count", "registrations_count", "pending_count",
+        ]
+        read_only_fields = ["slug"]
+
+    def validate(self, attrs):
+        starts = attrs.get("starts_on", getattr(self.instance, "starts_on", None))
+        ends = attrs.get("ends_on", getattr(self.instance, "ends_on", None))
+        if starts and ends and ends < starts:
+            raise serializers.ValidationError({"ends_on": "La fecha final no puede ser anterior a la inicial."})
+        if attrs.get("has_fee") is False:
+            attrs["fee_amount"] = None
+        return attrs
 
 
-class AdminEventViewSet(viewsets.ReadOnlyModelViewSet):
-    """/api/admin/events/ — solo lectura por ahora (para filtrar la lista de
-    emprendimientos). El alta y los inscritos se cargan por el admin de Django
-    o con `importar_inscritos_evento`, hasta que exista el módulo completo."""
+class AdminEventViewSet(viewsets.ModelViewSet):
+    """/api/admin/events/ — eventos con sus conteos. Solo el equipo admin."""
 
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [EventsPermission]
     serializer_class = AdminEventSerializer
     pagination_class = None
 
     def get_queryset(self):
-        return Event.objects.annotate(
-            participants_count=Count("participants"),
-            linked_count=Count("participants", filter=Q(participants__business__isnull=False)),
+        return scope_to_events(Event.objects.all(), self.request.user, "id").annotate(
+            participants_count=Count("participants", distinct=True),
+            linked_count=Count("participants", filter=Q(participants__business__isnull=False), distinct=True),
+            registrations_count=Count("registrations", distinct=True),
+            pending_count=Count("registrations", filter=Q(registrations__status=EventRegistration.Status.PENDING), distinct=True),
         )
+
+    def perform_create(self, serializer):
+        # Una madrina limitada a ciertos eventos no crea eventos nuevos (no los vería).
+        if events_scope(self.request.user) != ALL:
+            raise PermissionDenied("Solo quien administra todos los eventos puede crear uno nuevo.")
+        serializer.save(created_by=self.request.user)
+
+    def perform_update(self, serializer):
+        had_fee = serializer.instance.has_fee
+        event = serializer.save()
+        if event.has_fee != had_fee:  # cambió la cuota: se recalcula el estado de pago de lo ya inscrito
+            for registration in event.registrations.all():
+                registration.event = event
+                registration.payment_status = resolve_payment_status(registration)
+                registration.save(update_fields=["payment_status", "updated_at"])
+
+    @action(detail=True, methods=["post"], url_path="fields/reorder")
+    def reorder_fields(self, request, pk=None):
+        """Body: {"ids": [3, 1, 2]} — guarda el orden completo del formulario."""
+        event = self.get_object()
+        ids = request.data.get("ids")
+        valid = set(event.fields.values_list("id", flat=True))
+        if not isinstance(ids, list) or set(ids) != valid or len(ids) != len(valid):
+            return Response({"ids": "Envía todos los campos del evento, una sola vez cada uno."}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            for position, field_id in enumerate(ids):
+                EventField.objects.filter(pk=field_id).update(order=position)
+        return Response(AdminEventFieldSerializer(event.fields.all(), many=True).data)
+
+
+class AdminEventFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventField
+        fields = ["id", "event", "label", "kind", "options", "required", "help_text", "order", "is_active"]
+
+    def validate_event(self, value):
+        if self.instance and value != self.instance.event:
+            raise serializers.ValidationError("No se puede mover un campo a otro evento.")
+        user = self.context["request"].user
+        if not scope_to_events(Event.objects.filter(pk=value.pk), user, "id").exists():
+            raise serializers.ValidationError("No tienes acceso a ese evento.")
+        return value
+
+    def validate(self, attrs):
+        kind = attrs.get("kind", getattr(self.instance, "kind", None))
+        options = attrs.get("options", getattr(self.instance, "options", []))
+        if kind in (EventField.Kind.CHOICE, EventField.Kind.MULTI):
+            clean = [str(o).strip() for o in (options or []) if str(o).strip()]
+            if len(clean) < 2 or len(set(clean)) != len(clean):
+                raise serializers.ValidationError({"options": "Agrega al menos dos opciones distintas."})
+            attrs["options"] = clean
+        else:
+            attrs["options"] = []
+        return attrs
+
+    def create(self, validated_data):
+        if "order" not in self.initial_data:
+            last = EventField.objects.filter(event=validated_data["event"]).order_by("-order").values_list("order", flat=True).first()
+            validated_data["order"] = 0 if last is None else last + 1
+        return super().create(validated_data)
+
+
+class AdminEventFieldViewSet(viewsets.ModelViewSet):
+    """/api/admin/event-fields/?event=<id> — constructor del formulario."""
+
+    permission_classes = [EventFieldsPermission]
+    serializer_class = AdminEventFieldSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = scope_to_events(EventField.objects.all(), self.request.user, "event_id")
+        event = self.request.query_params.get("event")
+        return queryset.filter(event_id=event) if event else queryset
+
+
+class AdminRegistrationSerializer(serializers.ModelSerializer):
+    event_name = serializers.CharField(source="event.name", read_only=True)
+    user_email = serializers.CharField(source="user.email", read_only=True, default=None)
+    payment_proof = serializers.SerializerMethodField()
+    answers_display = serializers.SerializerMethodField()
+    whatsapp_phone = serializers.SerializerMethodField()
+    whatsapp_messages = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EventRegistration
+        fields = [
+            "id", "event", "event_name", "user", "user_email", "name", "whatsapp", "whatsapp_phone", "status",
+            "payment_status", "payment_proof", "answers_display", "admin_notes", "whatsapp_messages",
+            "reviewed_at", "created_at", "updated_at",
+        ]
+        read_only_fields = [f for f in fields if f != "admin_notes"]
+
+    def get_payment_proof(self, obj):
+        if not obj.payment_proof:
+            return None
+        request = self.context.get("request")
+        url = obj.payment_proof.url
+        return request.build_absolute_uri(url) if request else url
+
+    def get_answers_display(self, obj):
+        """Respuestas con la etiqueta actual de cada campo (los campos borrados se omiten)."""
+        fields = self.context.get("fields_by_event", {}).get(obj.event_id)
+        if fields is None:
+            fields = list(obj.event.fields.all())
+        files = {f.field_id: f.file for f in obj.files.all()}
+        request = self.context.get("request")
+        rows = []
+        for field in fields:
+            if field.kind == EventField.Kind.FILE:
+                file = files.get(field.id)
+                value = (request.build_absolute_uri(file.url) if request else file.url) if file else None
+            else:
+                value = obj.answers.get(str(field.id))
+                if isinstance(value, dict):  # opción tomada del sistema: se muestra su nombre
+                    value = value.get("name")
+            rows.append({"field": field.id, "label": field.label, "kind": field.kind, "value": value})
+        return rows
+
+    def get_whatsapp_phone(self, obj):
+        return "".join(ch for ch in obj.whatsapp if ch.isdigit())
+
+    def get_whatsapp_messages(self, obj):
+        return whatsapp_messages(obj)
+
+
+class AdminRegistrationViewSet(
+    viewsets.mixins.RetrieveModelMixin,
+    viewsets.mixins.ListModelMixin,
+    viewsets.mixins.UpdateModelMixin,
+    viewsets.mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """/api/admin/event-registrations/ — bandeja de inscripciones. El admin
+    aprueba o rechaza cada una y revisa a mano el comprobante de pago."""
+
+    permission_classes = [RegistrationsPermission]
+    serializer_class = AdminRegistrationSerializer
+    http_method_names = ["get", "patch", "post", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset = scope_to_events(
+            EventRegistration.objects.select_related("event", "user").prefetch_related("files"), self.request.user, "event_id"
+        )
+        params = self.request.query_params
+        for key in ("event", "status", "payment_status"):
+            if params.get(key):
+                queryset = queryset.filter(**{f"{key}{'_id' if key == 'event' else ''}": params[key]})
+        search = (params.get("search") or "").strip()
+        if search:
+            match = Q(name__icontains=search) | Q(whatsapp__icontains=search)
+            digits = "".join(ch for ch in search if ch.isdigit())
+            if len(digits) >= 3:  # el número se guarda como lo escribieron: con espacios o guiones
+                match |= Q(whatsapp__iregex=r"\D*".join(digits))
+            queryset = queryset.filter(match)
+        return queryset
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        by_event = {}
+        for field in EventField.objects.all():
+            by_event.setdefault(field.event_id, []).append(field)
+        context["fields_by_event"] = by_event
+        return context
+
+    def _review(self, request, new_status=None, new_payment=None):
+        registration = self.get_object()
+        if new_status:
+            registration.status = new_status
+        if new_payment:
+            if not registration.event.has_fee:
+                return Response({"detail": "Este evento no tiene cuota."}, status=status.HTTP_400_BAD_REQUEST)
+            if not registration.payment_proof:
+                return Response({"detail": "Todavía no hay comprobante para revisar."}, status=status.HTTP_400_BAD_REQUEST)
+            registration.payment_status = new_payment
+        registration.reviewed_by = request.user
+        registration.reviewed_at = timezone.now()
+        registration.save()
+        return Response(self.get_serializer(registration).data)
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        return self._review(request, new_status=EventRegistration.Status.APPROVED)
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        return self._review(request, new_status=EventRegistration.Status.REJECTED)
+
+    @action(detail=True, methods=["post"], url_path="verify-payment")
+    def verify_payment(self, request, pk=None):
+        return self._review(request, new_payment=EventRegistration.PaymentStatus.VERIFIED)
+
+    @action(detail=True, methods=["post"], url_path="reject-payment")
+    def reject_payment(self, request, pk=None):
+        return self._review(request, new_payment=EventRegistration.PaymentStatus.REJECTED)

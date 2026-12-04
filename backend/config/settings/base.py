@@ -142,6 +142,8 @@ REST_FRAMEWORK = {
         "card_issue": "30/min",
         "card_visit": "60/min",
         "portal_register": "10/hour",
+        "event_register": "20/hour",
+        "event_edit": "60/hour",
     },
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",

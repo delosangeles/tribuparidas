@@ -11,6 +11,7 @@ const BASE_LINKS: { to: string; label: string; icon: string; module?: AdminModul
   { to: "/admin/businesses", label: "Emprendimientos", icon: "briefcase" },
   { to: "/admin/blog", label: "Blog", icon: "file-text", module: "blog" },
   { to: "/admin/news", label: "Noticias", icon: "newspaper" },
+  { to: "/admin/eventos", label: "Eventos", icon: "calendar", module: "eventos" },
   { to: "/admin/users", label: "Usuarios", icon: "users", module: "usuarios" },
   { to: "/admin/duenas", label: "Portal de emprendimientos", icon: "briefcase" },
   { to: "/admin/membresias", label: "Membresías", icon: "shield" },

@@ -8,6 +8,7 @@ export interface MadrinaAccess {
   can_delete: boolean;
   can_change_author: boolean;
   categories: { id: number; name: string; slug: string }[];
+  events: { id: number; name: string }[];
 }
 
 export interface Madrina {
@@ -19,7 +20,7 @@ export interface Madrina {
   access: MadrinaAccess[];
 }
 
-/** Lo que se envía al guardar: categorías por id (solo blog; vacío = todas). */
+/** Lo que se envía al guardar: categorías por id (solo blog; vacío = todas) y eventos por id (solo eventos; vacío = todos). */
 export interface MadrinaAccessPayload {
   module: AdminModule;
   can_add: boolean;
@@ -28,6 +29,8 @@ export interface MadrinaAccessPayload {
   can_delete: boolean;
   can_change_author?: boolean;
   categories: number[];
+  /** Solo eventos; vacío = todos. */
+  events?: number[];
 }
 
 export const madrinaService = {

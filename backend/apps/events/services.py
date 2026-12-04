@@ -47,3 +47,60 @@ def match_participant(brand_name, phone):
             same_phone = [b for b in group if phone_tail(b.whatsapp) == tail]
             return (same_phone[0] if len(same_phone) == 1 else None), user
     return None, user
+
+
+# ---------------------------------------------------------------------------
+# Lanzamiento, inscripciones y mensajes de WhatsApp
+# ---------------------------------------------------------------------------
+
+DEFAULT_WHATSAPP_TEMPLATES = {
+    "received": "Hola {nombre}, recibimos tu inscripción a {evento}. Pronto te confirmamos. Puedes revisarla o editarla aquí: {enlace}",
+    "approved": "Hola {nombre}, tu inscripción a {evento} fue aprobada. ¡Te esperamos! {enlace}",
+    "missing_proof": "Hola {nombre}, para confirmar tu cupo en {evento} nos falta tu comprobante de pago. Puedes subirlo aquí: {enlace}",
+    "rejected": "Hola {nombre}, tu inscripción a {evento} no pudo ser aprobada. Escríbenos si tienes dudas.",
+}
+
+
+def is_events_module_live():
+    """El módulo puede estar desplegado pero oculto hasta la fecha que el Super
+    Admin programe en /admin/lanzamiento (flag «events_module»). Si el flag no
+    existe (entorno sin migrar) se comporta como activo, igual que el blog."""
+    from apps.core.models import FeatureFlag
+
+    flag = FeatureFlag.objects.filter(key="events_module").first()
+    return flag.is_active if flag else True
+
+
+def registration_link(registration):
+    from django.conf import settings
+
+    base = settings.FRONTEND_URL.rstrip("/")
+    return f"{base}/eventos/{registration.event.slug}/inscripcion?token={registration.edit_token}"
+
+
+def whatsapp_messages(registration):
+    """Mensajes ya escritos (plantilla del evento o la predeterminada). Solo se
+    arman: el equipo los envía a mano desde un enlace wa.me."""
+    templates = {**DEFAULT_WHATSAPP_TEMPLATES, **{k: v for k, v in (registration.event.whatsapp_templates or {}).items() if v}}
+    values = {"nombre": registration.name, "evento": registration.event.name, "enlace": registration_link(registration)}
+
+    class _Safe(dict):
+        def __missing__(self, key):  # un {marcador} desconocido se deja tal cual
+            return "{" + key + "}"
+
+    messages = {key: text.format_map(_Safe(values)) for key, text in templates.items()}
+    if not registration.event.has_fee:
+        messages.pop("missing_proof", None)
+    return messages
+
+
+def resolve_payment_status(registration):
+    """Estado de pago que corresponde según la cuota del evento y el comprobante."""
+    P = registration.PaymentStatus
+    if not registration.event.has_fee:
+        return P.NOT_REQUIRED
+    if not registration.payment_proof:
+        return P.MISSING
+    if registration.payment_status in (P.VERIFIED, P.REJECTED):
+        return registration.payment_status
+    return P.UPLOADED

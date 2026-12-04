@@ -125,13 +125,7 @@ await loadNews();
           class="flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
         >
           <!-- Imagen -->
-          <a
-            v-if="item.link"
-            :href="item.link"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="block"
-          >
+          <NewsLink :item="item" class="block">
             <picture>
               <source
                 media="(max-width: 767px)"
@@ -144,20 +138,7 @@ await loadNews();
                 class="aspect-[16/9] w-full object-cover"
               />
             </picture>
-          </a>
-
-          <picture v-else>
-            <source
-              media="(max-width: 767px)"
-              :srcset="item.image_mobile"
-            />
-
-            <img
-              :src="item.image_desktop"
-              :alt="item.title"
-              class="aspect-[16/9] w-full object-cover"
-            />
-          </picture>
+          </NewsLink>
 
           <!-- Contenido -->
           <div class="flex flex-1 flex-col p-4">
@@ -199,15 +180,9 @@ await loadNews();
             </div>
 
             <!-- Botón -->
-            <a
-              v-if="item.link"
-              :href="item.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-primary mt-4 w-full justify-center"
-            >
-              Ver información
-            </a>
+            <NewsLink v-if="item.event_slug || item.link" :item="item" class="btn-primary mt-4 w-full justify-center">
+              {{ item.event_slug ? "Inscribirme" : "Ver información" }}
+            </NewsLink>
           </div>
         </article>
       </div>

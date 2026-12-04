@@ -1,3 +1,4 @@
+export * from "./events";
 export * from "./portal";
 import type { PublicBenefit } from "./portal";
 
@@ -38,7 +39,7 @@ export interface User {
   created_at: string;
 }
 
-/** Qué puede hacer una madrina en un módulo. `categories` null = todas (solo blog). */
+/** Qué puede hacer una madrina en un módulo. `categories` null = todas (solo blog); `events` null = todos (solo eventos). */
 export interface ModuleAccessInfo {
   add: boolean;
   approve: boolean;
@@ -47,9 +48,11 @@ export interface ModuleAccessInfo {
   /** Solo blog: puede elegir/cambiar la autora. */
   change_author?: boolean;
   categories: string[] | null;
+  /** Solo eventos: ids de los eventos asignados; null = todos. */
+  events?: number[] | null;
 }
 
-export type AdminModule = "usuarios" | "blog" | "festejos" | "alimentacion";
+export type AdminModule = "usuarios" | "blog" | "festejos" | "alimentacion" | "eventos";
 export type AdminAction = "add" | "approve" | "edit" | "delete";
 
 export type RegistrationStatus = "registered" | "pending_registration";
@@ -327,6 +330,10 @@ export interface News {
   image_desktop: string;
   image_mobile: string;
   link: string;
+  /** Evento cuyo formulario abre el banner (id). */
+  event: number | null;
+  /** Solo viene si el formulario se puede abrir (módulo lanzado, o equipo). */
+  event_slug: string | null;
   published_at: string;
   expires_at: string;
   order: number;
@@ -342,6 +349,8 @@ export interface NewsFormPayload {
   title: string;
   description: string;
   link: string;
+  /** "" = sin evento. */
+  event: number | "";
   published_at: string;
   expires_at: string;
   order: number;

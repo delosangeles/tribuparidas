@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Event, EventParticipant
+from .models import Event, EventField, EventParticipant, EventRegistration
 
 
 class EventParticipantInline(admin.TabularInline):
@@ -22,3 +22,20 @@ class EventParticipantAdmin(admin.ModelAdmin):
     list_filter = ["event", "kind"]
     search_fields = ["brand_name", "responsible_name", "phone"]
     raw_id_fields = ["business", "user"]
+
+
+class EventFieldInline(admin.TabularInline):
+    model = EventField
+    extra = 0
+
+
+EventAdmin.inlines = [EventParticipantInline, EventFieldInline]
+
+
+@admin.register(EventRegistration)
+class EventRegistrationAdmin(admin.ModelAdmin):
+    list_display = ["name", "whatsapp", "event", "status", "payment_status", "created_at"]
+    list_filter = ["event", "status", "payment_status"]
+    search_fields = ["name", "whatsapp"]
+    raw_id_fields = ["user", "participant", "reviewed_by"]
+    readonly_fields = ["edit_token"]

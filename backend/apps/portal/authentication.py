@@ -6,14 +6,15 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 # sitio (blog, festejos, noticias, favoritos, preguntas, opiniones…) es de
 # las usuarias de la página. Se aplica aquí, en el servidor, para no depender
 # solo de que el frontend oculte los enlaces.
-PORTAL_ACCOUNT_PREFIXES = ("/api/auth/", "/api/me/", "/api/portal/", "/api/feature-flags/", "/api/analytics/", "/api/site-settings/")
+PORTAL_ACCOUNT_PREFIXES = ("/api/auth/", "/api/me/", "/api/portal/", "/api/feature-flags/", "/api/analytics/", "/api/site-settings/", "/api/events/")
 PORTAL_ACCOUNT_READ_PREFIXES = ("/api/businesses/", "/api/categories/")
 
 
 # Cuenta activa pero SIN aprobar (aún no se confirma que está en el grupo de WhatsApp):
 # solo puede iniciar sesión, ver/editar su perfil y pedir acceso. En lo público
 # (lectura) se trata como visitante, así que no ve noticias privadas.
-UNAPPROVED_PREFIXES = ("/api/auth/", "/api/me/", "/api/feature-flags/", "/api/analytics/", "/api/site-settings/")
+# Inscribirse a un evento (/api/events/) está abierto incluso a visitantes: el equipo aprueba cada inscripción.
+UNAPPROVED_PREFIXES = ("/api/auth/", "/api/me/", "/api/feature-flags/", "/api/analytics/", "/api/site-settings/", "/api/events/")
 UNAPPROVED_PUBLIC_READ_PREFIXES = ("/api/businesses/", "/api/categories/", "/api/blog/", "/api/news/", "/api/alimentacion/")
 
 

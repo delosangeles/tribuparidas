@@ -27,7 +27,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (!isPrivatePath(path)) {
     if (authStore.isAuthenticated && !authStore.user) await authStore.fetchMe();
-    if (needsApproval(authStore) && path !== "/login") return navigateTo(PENDING_PATH);
+    // El formulario de un evento está abierto a cualquiera, incluso a cuentas sin aprobar.
+    if (needsApproval(authStore) && path !== "/login" && !path.startsWith("/eventos/")) return navigateTo(PENDING_PATH);
     return; // las cuentas de portal ven lo público como cualquier visitante
   }
 

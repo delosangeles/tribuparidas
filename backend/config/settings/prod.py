@@ -14,3 +14,6 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "https://tribuparidas.com,https://www.tribuparidas.com")  # noqa: F405
+
+# De aquí salen los enlaces de las inscripciones a eventos (mensajes de WhatsApp).
+FRONTEND_URL = env("FRONTEND_URL", "https://tribuparidas.com")  # noqa: F405
