@@ -290,9 +290,10 @@ function closeEdit() {
         <h1 class="text-2xl font-bold text-ink">Usuarios</h1>
         <p class="mt-1 text-sm text-muted">Quien se registra entra de una vez; aquí revisas que esté en el grupo de WhatsApp de la tribu.</p>
       </div>
-      <button v-if="authStore.isSuperAdmin" class="btn-primary" @click="openCreate">
-        <AppIcon name="users" :size="16" /> Crear usuario
-      </button>
+      <div v-if="authStore.isSuperAdmin" class="flex flex-wrap gap-2">
+        <NuxtLink to="/admin/duplicados" class="btn-outline">Cuentas repetidas</NuxtLink>
+        <button class="btn-primary" @click="openCreate"><AppIcon name="users" :size="16" /> Crear usuario</button>
+      </div>
     </div>
 
     <div class="mt-4 flex flex-wrap items-center gap-3">

@@ -13,6 +13,7 @@ if (!isAdmin.value && !featureFlagStore.isFestejosLive) {
 
 // Página solo de lectura: aprobar, editar, eliminar y agregar festejos se hace en /admin/festejos.
 type Tab = "children" | "mothers";
+const view = ref<"week" | "calendar">("week");
 const tab = ref<Tab>("children");
 
 function toIso(d: Date) {
@@ -77,6 +78,13 @@ const monthLabel = computed(() => (month.value.start ? fmt(month.value.start, { 
       </NuxtLink>
     </div>
 
+    <div class="mt-5 flex gap-2">
+      <button class="btn-outline" :class="view === 'week' && '!border-gold !text-gold'" @click="view = 'week'">Esta semana</button>
+      <button class="btn-outline" :class="view === 'calendar' && '!border-gold !text-gold'" @click="view = 'calendar'"><AppIcon name="calendar" :size="16" /> Calendario</button>
+    </div>
+
+    <FestejosOverview v-if="view === 'calendar'" class="mt-6" />
+    <template v-else>
     <p class="mt-6 text-sm font-semibold text-gold-dark">{{ weekLabel }}</p>
 
     <!-- Tabs -->
@@ -120,6 +128,7 @@ const monthLabel = computed(() => (month.value.start ? fmt(month.value.start, { 
         </div>
         <p v-else class="mt-4 text-sm text-muted">No hay cumpleaños registrados este mes.</p>
       </section>
+    </template>
     </template>
   </div>
 </template>

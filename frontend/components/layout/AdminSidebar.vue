@@ -27,6 +27,7 @@ const BASE_LINKS: { to: string; label: string; icon: string; module?: AdminModul
 const SUPERADMIN_LINKS = [
   { to: "/admin/analytics", label: "Analítica", icon: "chart" },
   { to: "/admin/madrinas", label: "Madrinas", icon: "shield" },
+  { to: "/admin/duplicados", label: "Cuentas repetidas", icon: "users" },
   { to: "/admin/reportes", label: "Reportes mensuales", icon: "file-text" },
   { to: "/admin/launch", label: "Lanzamiento", icon: "star" },
 ];

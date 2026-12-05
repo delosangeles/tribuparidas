@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from .duplicate_views import DuplicateCompareView, DuplicateDismissView, DuplicateHistoryView, DuplicateListView, DuplicateMergeView
 from .views import (
     AdminUserViewSet,
     ChangePasswordView,
@@ -31,5 +32,10 @@ urlpatterns = [
     path("me/photo/", MePhotoView.as_view(), name="me-photo"),
     path("me/children/<int:pk>/photo/", MeChildPhotoView.as_view(), name="me-child-photo"),
     path("me/change-password/", ChangePasswordView.as_view(), name="me-change-password"),
+    path("admin/duplicates/", DuplicateListView.as_view(), name="duplicates"),
+    path("admin/duplicates/compare/", DuplicateCompareView.as_view(), name="duplicates-compare"),
+    path("admin/duplicates/merge/", DuplicateMergeView.as_view(), name="duplicates-merge"),
+    path("admin/duplicates/dismiss/", DuplicateDismissView.as_view(), name="duplicates-dismiss"),
+    path("admin/duplicates/history/", DuplicateHistoryView.as_view(), name="duplicates-history"),
     *admin_router.urls,
 ]

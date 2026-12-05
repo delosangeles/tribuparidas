@@ -26,7 +26,7 @@ def match_participant(brand_name, phone):
     user = None
     if len(tail) == 10:
         user = next(
-            (u for u in get_user_model().objects.exclude(whatsapp="").only("id", "whatsapp") if phone_tail(u.whatsapp) == tail),
+            (u for u in get_user_model().objects.filter(merged_into__isnull=True).exclude(whatsapp="").only("id", "whatsapp") if phone_tail(u.whatsapp) == tail),
             None,
         )
 

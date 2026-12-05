@@ -1,7 +1,7 @@
 import type { Festejo, FestejosResponse } from "~/types";
 import { toFormData } from "./utils";
 
-export type FestejosScope = "week" | "month";
+export type FestejosScope = "week" | "month" | "year";
 export type FestejosKindFilter = "" | "mothers" | "children";
 
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };

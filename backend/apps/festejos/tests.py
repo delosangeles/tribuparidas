@@ -309,3 +309,19 @@ def test_excel_users_pending_registration_get_festejos_but_unapproved_do_not():
     owners = set(Festejo.objects.values_list("user__email", flat=True))
     assert "excel@example.com" in owners
     assert waiting.email not in owners
+
+
+def test_year_scope_lists_the_whole_year_and_cannot_be_mass_approved():
+    admin = User.objects.create_user(email="cal@x.com", password="ClaveSegura123", is_staff=True)
+    mother = User.objects.create_user(email="mama@x.com", password="ClaveSegura123", birth_date=date(1990, 7, 15))
+    Child.objects.create(user=mother, name="Leo", birth_date=date(date.today().year - 2, 3, 2))
+    api = APIClient()
+    api.force_authenticate(admin)
+    year = date.today().year
+    data = api.get("/api/festejos/", {"scope": "year", "date": f"{year}-05-05"}).json()
+    assert (data["start"], data["end"]) == (f"{year}-01-01", f"{year}-12-31")
+    assert sorted(f["event_date"] for f in data["results"]) == [f"{year}-03-02", f"{year}-07-15"]
+    assert generate(date(year, 1, 1), date(year, 12, 31)) == 0  # idempotente
+    assert api.post("/api/festejos/approve_all/", {"scope": "year"}, format="json").status_code == 400
+    # Un año lejano no genera historia.
+    assert api.get("/api/festejos/", {"scope": "year", "date": f"{year - 5}-01-01"}).json()["results"] == []

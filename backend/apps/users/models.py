@@ -78,6 +78,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         default="member",
     )
     data_confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Cuenta repetida que se fusionó en otra: queda desactivada y fuera de las listas.
+    merged_into = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="merged_accounts")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -188,3 +190,29 @@ class MemberProfile(models.Model):
 
     def __str__(self):
         return f"Perfil de {self.user.email}"
+
+
+class UserMerge(models.Model):
+    """Registro de una fusión de cuentas (ver duplicates.py). `details` guarda
+    los datos previos y qué se movió, para poder corregir un error a mano."""
+
+    kept = models.ForeignKey("users.User", on_delete=models.CASCADE, related_name="merges_kept")
+    removed = models.ForeignKey("users.User", on_delete=models.CASCADE, related_name="merges_removed")
+    merged_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, related_name="+")
+    details = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class DuplicateDismissal(models.Model):
+    """«No son la misma persona»: la pareja no se vuelve a sugerir. `first` es la de menor id."""
+
+    first = models.ForeignKey("users.User", on_delete=models.CASCADE, related_name="+")
+    second = models.ForeignKey("users.User", on_delete=models.CASCADE, related_name="+")
+    dismissed_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["first", "second"], name="pareja_descartada_unica")]

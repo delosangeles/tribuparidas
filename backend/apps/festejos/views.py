@@ -30,6 +30,8 @@ def is_festejos_module_live():
 
 
 def range_for(scope, day):
+    if scope == "year":
+        return date(day.year, 1, 1), date(day.year, 12, 31)
     return month_bounds(day) if scope == "month" else week_bounds(day)
 
 
@@ -50,9 +52,10 @@ class FestejoViewSet(viewsets.ModelViewSet):
     """/api/festejos/ — las usuarias activas ven los festejos aprobados;
     el equipo admin ve todos y puede aprobar, editar, eliminar y agregar.
 
-    GET ?scope=week|month&date=AAAA-MM-DD&kind=mothers|children|<tipo>
+    GET ?scope=week|month|year&date=AAAA-MM-DD&kind=mothers|children|<tipo>
     - week: lunes a domingo de la semana que contiene `date` (hoy por defecto).
     - month: el mes completo de `date`.
+    - year: el año completo (solo se generan el actual y los vecinos).
     Al consultar se generan (idempotente) los festejos del rango.
 
     Antes de la fecha de lanzamiento (flag "festejos_module") solo el equipo
@@ -78,8 +81,10 @@ class FestejoViewSet(viewsets.ModelViewSet):
 
     def list(self, request, *args, **kwargs):
         day = parse_date(request.query_params.get("date")) or date.today()
-        start, end = range_for(request.query_params.get("scope", "week"), day)
-        if has_module(request.user, "festejos") or is_festejos_module_live():
+        scope = request.query_params.get("scope", "week")
+        start, end = range_for(scope, day)
+        near = scope != "year" or abs(day.year - date.today().year) <= 1
+        if near and (has_module(request.user, "festejos") or is_festejos_module_live()):
             generate(start, end)
         qs = self.get_queryset().filter(event_date__range=(start, end))
         if request.query_params.get("approved") == "1":
@@ -117,6 +122,8 @@ class FestejoViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["post"])
     def approve_all(self, request):
         """Aprueba todos los pendientes de la semana o del mes indicado."""
+        if request.data.get("scope") == "year":
+            return Response({"detail": "Aprueba por semana o por mes."}, status=status.HTTP_400_BAD_REQUEST)
         day = parse_date(request.data.get("date")) or date.today()
         start, end = range_for(request.data.get("scope"), day)
         count = Festejo.objects.filter(event_date__range=(start, end), status=Festejo.Status.PENDING).update(

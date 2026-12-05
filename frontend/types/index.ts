@@ -1,6 +1,7 @@
 export * from "./events";
 export * from "./tesoreria";
 export * from "./prestamos";
+export * from "./duplicates";
 export * from "./portal";
 import type { PublicBenefit } from "./portal";
 

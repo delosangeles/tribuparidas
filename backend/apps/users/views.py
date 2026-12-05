@@ -241,7 +241,8 @@ class AdminUserViewSet(
     """/api/admin/users/ — el admin puede activar/desactivar cuentas y editar
     nombre/apellido/WhatsApp; el email y el rol no se tocan desde acá."""
 
-    queryset = User.objects.all().order_by("-created_at")
+    # Las cuentas fusionadas en otra ya no se listan ni se pueden reactivar.
+    queryset = User.objects.filter(merged_into__isnull=True).order_by("-created_at")
     serializer_class = AdminUserSerializer
     permission_classes = [UsersModulePermission]
     filterset_class = AdminUserFilter
@@ -363,7 +364,7 @@ class AdminUserViewSet(
     @action(detail=False, methods=["get"])
     def summary(self, request):
         """Conteos para los filtros rápidos del panel de usuarios."""
-        users = User.objects.all()
+        users = User.objects.filter(merged_into__isnull=True)
         return Response(
             {
                 "all": users.count(),

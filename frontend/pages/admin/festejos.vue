@@ -25,7 +25,8 @@ const kindFilter = ref("");
 function shift(delta: number) {
   const d = parseIso(refDate.value);
   if (scope.value === "week") d.setDate(d.getDate() + delta * 7);
-  else d.setMonth(d.getMonth() + delta, 1);
+  else if (scope.value === "month") d.setMonth(d.getMonth() + delta, 1);
+  else d.setFullYear(d.getFullYear() + delta, d.getMonth(), 1);
   refDate.value = toIso(d);
 }
 
@@ -52,12 +53,23 @@ watch([scope, refDate, kindFilter], load);
 
 const rangeLabel = computed(() => {
   if (!range.value.start) return "";
+  if (scope.value === "year") return range.value.start.slice(0, 4);
   return scope.value === "month"
     ? fmt(range.value.start, { month: "long", year: "numeric" })
     : `Del lunes ${fmt(range.value.start, { day: "numeric", month: "long" })} al domingo ${fmt(range.value.end, { day: "numeric", month: "long" })}`;
 });
 
-const shown = computed(() => items.value.filter((f) => !statusFilter.value || f.status === statusFilter.value));
+const filtered = computed(() => items.value.filter((f) => !statusFilter.value || f.status === statusFilter.value));
+// Calendario: al tocar un día, la lista de abajo muestra solo ese día.
+const selectedDay = ref("");
+watch([scope, refDate], () => (selectedDay.value = ""));
+const shown = computed(() => filtered.value.filter((f) => !selectedDay.value || f.event_date === selectedDay.value));
+const calendarYear = computed(() => parseIso(refDate.value).getFullYear());
+const calendarMonth = computed(() => parseIso(refDate.value).getMonth());
+function openMonth(month: number) {
+  refDate.value = toIso(new Date(calendarYear.value, month, 1));
+  scope.value = "month";
+}
 const pendingCount = computed(() => items.value.filter((f) => f.status === "pending").length);
 
 const KIND_LABELS: Record<string, string> = {
@@ -181,6 +193,7 @@ async function submitAdd() {
       <div class="flex gap-2">
         <button class="btn-outline !px-3 !py-1 text-xs" :class="scope === 'week' && '!border-gold !text-gold'" @click="scope = 'week'">Semana</button>
         <button class="btn-outline !px-3 !py-1 text-xs" :class="scope === 'month' && '!border-gold !text-gold'" @click="scope = 'month'">Mes</button>
+        <button class="btn-outline !px-3 !py-1 text-xs" :class="scope === 'year' && '!border-gold !text-gold'" @click="scope = 'year'">Año</button>
       </div>
       <div class="flex items-center gap-2">
         <button class="btn-outline !px-2 !py-1" aria-label="Anterior" @click="shift(-1)"><AppIcon name="chevron" :size="16" class="rotate-180" /></button>
@@ -201,14 +214,30 @@ async function submitAdd() {
       <button class="btn-outline !px-3 !py-1 text-xs" :class="statusFilter === '' && '!border-gold !text-gold'" @click="statusFilter = ''">Todos ({{ items.length }})</button>
       <button class="btn-outline !px-3 !py-1 text-xs" :class="statusFilter === 'pending' && '!border-gold !text-gold'" @click="statusFilter = 'pending'">Pendientes ({{ pendingCount }})</button>
       <button class="btn-outline !px-3 !py-1 text-xs" :class="statusFilter === 'approved' && '!border-gold !text-gold'" @click="statusFilter = 'approved'">Aprobados ({{ items.length - pendingCount }})</button>
-      <button v-if="pendingCount && authStore.can('festejos', 'approve')" class="btn-primary ml-auto !px-3 !py-1 text-xs" @click="approveAll">
+      <button v-if="pendingCount && scope !== 'year' && authStore.can('festejos', 'approve')" class="btn-primary ml-auto !px-3 !py-1 text-xs" @click="approveAll">
         Aprobar {{ pendingCount }} pendiente{{ pendingCount === 1 ? "" : "s" }}
       </button>
     </div>
 
     <p v-if="error" class="mt-4 text-sm text-rose-500">{{ error }}</p>
     <LoadingSpinner v-if="loading" />
-    <div v-else class="mt-4 overflow-x-auto rounded-xl2 border border-line bg-white">
+    <template v-else>
+    <FestejosCalendar
+      v-if="scope !== 'week'"
+      class="mt-4"
+      :view="scope"
+      :year="calendarYear"
+      :month="calendarMonth"
+      :items="filtered"
+      :selected="selectedDay"
+      @select="selectedDay = $event"
+      @open-month="openMonth"
+    />
+    <p v-if="selectedDay" class="mt-4 text-sm text-ink">
+      Festejos del <span class="font-semibold">{{ fmt(selectedDay, { day: "numeric", month: "long" }) }}</span>
+      <button class="ml-2 text-xs text-gold" @click="selectedDay = ''">Ver todo el mes</button>
+    </p>
+    <div v-if="scope !== 'year'" class="mt-4 overflow-x-auto rounded-xl2 border border-line bg-white">
       <table class="w-full text-left text-sm">
         <thead class="border-b border-line text-xs uppercase text-muted">
           <tr>
@@ -248,6 +277,8 @@ async function submitAdd() {
       </table>
       <p v-if="!shown.length" class="py-8 text-center text-sm text-muted">No hay festejos en este período con ese filtro.</p>
     </div>
+    <p v-else class="mt-3 text-sm text-muted">Toca un mes para ver el detalle y aprobar.</p>
+    </template>
 
     <!-- Confirmar eliminación -->
     <Teleport to="body">
