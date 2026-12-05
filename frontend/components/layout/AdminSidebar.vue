@@ -6,12 +6,13 @@ import type { AdminModule } from "~/types";
 const authStore = useAuthStore();
 
 // `module`: las madrinas solo ven los enlaces de los módulos que tienen asignados.
-const BASE_LINKS: { to: string; label: string; icon: string; module?: AdminModule }[] = [
+const BASE_LINKS: { to: string; label: string; icon: string; module?: AdminModule; treasury?: boolean }[] = [
   { to: "/admin", label: "Dashboard", icon: "chart" },
   { to: "/admin/businesses", label: "Emprendimientos", icon: "briefcase" },
   { to: "/admin/blog", label: "Blog", icon: "file-text", module: "blog" },
   { to: "/admin/news", label: "Noticias", icon: "newspaper" },
   { to: "/admin/eventos", label: "Eventos", icon: "calendar", module: "eventos" },
+  { to: "/admin/tesoreria", label: "Tesorería", icon: "wallet", treasury: true },
   { to: "/admin/users", label: "Usuarios", icon: "users", module: "usuarios" },
   { to: "/admin/duenas", label: "Portal de emprendimientos", icon: "briefcase" },
   { to: "/admin/membresias", label: "Membresías", icon: "shield" },
@@ -30,9 +31,11 @@ const SUPERADMIN_LINKS = [
 ];
 
 const links = computed(() => {
-  if (authStore.isSuperAdmin) return [...BASE_LINKS, ...SUPERADMIN_LINKS];
-  if (authStore.isAdmin) return BASE_LINKS;
-  return BASE_LINKS.filter((link) => link.module && authStore.hasModule(link.module));
+  // La tesorería solo aparece a quien tiene acceso, sea administradora o no.
+  const allowed = BASE_LINKS.filter((link) => !link.treasury || authStore.treasury);
+  if (authStore.isSuperAdmin) return [...allowed, ...SUPERADMIN_LINKS];
+  if (authStore.isAdmin) return allowed;
+  return allowed.filter((link) => link.treasury || (link.module && authStore.hasModule(link.module)));
 });
 
 // Contadores del menú; una madrina solo pide los de sus módulos.

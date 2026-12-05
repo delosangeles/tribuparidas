@@ -36,7 +36,8 @@ const adminHome = computed(() => {
   if (authStore.hasModule("usuarios")) return "/admin/users";
   if (authStore.hasModule("festejos")) return "/admin/festejos";
   if (authStore.hasModule("eventos")) return "/admin/eventos";
-  return "/admin/alimentacion";
+  if (authStore.hasModule("alimentacion")) return "/admin/alimentacion";
+  return "/admin/tesoreria";
 });
 
 // Módulo portal (Mi tarjeta y Portal de emprendimientos): mismo criterio de lanzamiento.

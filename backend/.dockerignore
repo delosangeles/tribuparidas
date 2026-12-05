@@ -4,5 +4,6 @@ __pycache__
 venv
 media
 staticfiles
+private
 .env
 .git

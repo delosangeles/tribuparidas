@@ -2,7 +2,7 @@
 import { eventsService } from "~/services/events.service";
 import type { EventRegistration, EventPaymentStatus, EventRegistrationStatus, WhatsappTemplateKey } from "~/types";
 
-const props = defineProps<{ eventId: number; hasFee: boolean; canApprove?: boolean; canEdit?: boolean; canDelete?: boolean }>();
+const props = defineProps<{ eventId: number; hasFee: boolean; feeAmount?: number | null; canApprove?: boolean; canEdit?: boolean; canDelete?: boolean }>();
 const emit = defineEmits<{ (e: "changed"): void }>();
 
 const STATUS: Record<EventRegistrationStatus, { label: string; cls: string }> = {
@@ -61,11 +61,25 @@ watch(() => props.eventId, () => {
   load();
 });
 
-async function review(item: EventRegistration, action: "approve" | "reject" | "verify-payment" | "reject-payment") {
+const authStore = useAuthStore();
+/** Inscripción para la que se está preguntando a qué cuenta llegó el pago. */
+const payingId = ref<number | null>(null);
+
+function verifyPayment(item: EventRegistration) {
+  if (authStore.treasury?.add) payingId.value = item.id;
+  else review(item, "verify-payment");
+}
+
+async function review(
+  item: EventRegistration,
+  action: "approve" | "reject" | "verify-payment" | "reject-payment",
+  treasury?: { account: number; amount: number } | null,
+) {
   actingId.value = item.id;
   error.value = "";
   try {
-    Object.assign(item, (await eventsService.registrations.review(item.id, action)).data);
+    Object.assign(item, (await eventsService.registrations.review(item.id, action, treasury ? { treasury } : undefined)).data);
+    payingId.value = null;
     emit("changed");
   } catch (err) {
     error.value = useErrorMessage(err);
@@ -183,10 +197,19 @@ function formatAnswer(value: unknown): string {
             <button class="btn-outline !px-2 !py-1 text-xs !text-emerald-600" :disabled="actingId === item.id || item.status === 'approved'" @click="review(item, 'approve')">Aprobar</button>
             <button class="btn-outline !px-2 !py-1 text-xs !text-rose-500" :disabled="actingId === item.id || item.status === 'rejected'" @click="review(item, 'reject')">Rechazar</button>
             <template v-if="hasFee && item.payment_proof">
-              <button class="btn-outline !px-2 !py-1 text-xs !text-emerald-600" :disabled="actingId === item.id || item.payment_status === 'verified'" @click="review(item, 'verify-payment')">Verificar pago</button>
+              <button class="btn-outline !px-2 !py-1 text-xs !text-emerald-600" :disabled="actingId === item.id || item.payment_status === 'verified'" @click="verifyPayment(item)">Verificar pago</button>
               <button class="btn-outline !px-2 !py-1 text-xs !text-rose-500" :disabled="actingId === item.id || item.payment_status === 'rejected'" @click="review(item, 'reject-payment')">Rechazar comprobante</button>
             </template>
           </div>
+
+          <TreasuryPaymentPrompt
+            v-if="payingId === item.id"
+            :name="item.name"
+            :fee-amount="feeAmount ?? null"
+            :busy="actingId === item.id"
+            @verify="(treasury) => review(item, 'verify-payment', treasury)"
+            @cancel="payingId = null"
+          />
 
           <div class="flex flex-wrap gap-2">
             <template v-for="(label, key) in MESSAGE_LABELS" :key="key">

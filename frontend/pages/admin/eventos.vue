@@ -169,6 +169,7 @@ const formKey = computed(() => `${selectedId.value ?? "nuevo"}-${creating.value}
               v-else
               :event-id="selected.id"
               :has-fee="selected.has_fee"
+              :fee-amount="selected.fee_amount"
               :can-approve="authStore.can('eventos', 'approve', undefined, selected.id)"
               :can-edit="authStore.can('eventos', 'edit', undefined, selected.id)"
               :can-delete="authStore.can('eventos', 'delete', undefined, selected.id)"

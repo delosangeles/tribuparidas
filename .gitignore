@@ -8,6 +8,7 @@ backend/**/__pycache__/
 backend/*.pyc
 backend/media/
 backend/staticfiles/
+backend/private/
 backend/.venv/
 
 # Frontend

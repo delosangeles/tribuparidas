@@ -7,6 +7,9 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from apps.access.services import ALL, events_scope, module_permission
+from apps.tesoreria.serializers import TreasuryPaymentSerializer
+from apps.tesoreria.services import can as tesoreria_can
+from apps.tesoreria.services import record_event_payment, void_event_payment
 
 from .models import Event, EventField, EventRegistration
 from .services import resolve_payment_status, whatsapp_messages
@@ -248,7 +251,7 @@ class AdminRegistrationViewSet(
         context["fields_by_event"] = by_event
         return context
 
-    def _review(self, request, new_status=None, new_payment=None):
+    def _review(self, request, new_status=None, new_payment=None, treasury=None):
         registration = self.get_object()
         if new_status:
             registration.status = new_status
@@ -260,7 +263,12 @@ class AdminRegistrationViewSet(
             registration.payment_status = new_payment
         registration.reviewed_by = request.user
         registration.reviewed_at = timezone.now()
-        registration.save()
+        with transaction.atomic():  # si la tesorería rechaza el dato, el pago no queda verificado a medias
+            registration.save()
+            if treasury:
+                record_event_payment(registration, user=request.user, **treasury)
+            elif new_payment == EventRegistration.PaymentStatus.REJECTED:
+                void_event_payment(registration, request.user, "Se rechazó el comprobante de la inscripción.")
         return Response(self.get_serializer(registration).data)
 
     @action(detail=True, methods=["post"])
@@ -273,7 +281,16 @@ class AdminRegistrationViewSet(
 
     @action(detail=True, methods=["post"], url_path="verify-payment")
     def verify_payment(self, request, pk=None):
-        return self._review(request, new_payment=EventRegistration.PaymentStatus.VERIFIED)
+        """Body opcional {"treasury": {"account": id, "amount": n}}: registra la
+        entrada en la tesorería. Sin eso el pago queda «por registrar» allá."""
+        treasury = None
+        if request.data.get("treasury"):
+            if not tesoreria_can(request.user, "add"):
+                raise PermissionDenied("No puedes registrar dinero en la tesorería.")
+            data = TreasuryPaymentSerializer(data=request.data["treasury"])
+            data.is_valid(raise_exception=True)
+            treasury = data.validated_data
+        return self._review(request, new_payment=EventRegistration.PaymentStatus.VERIFIED, treasury=treasury)
 
     @action(detail=True, methods=["post"], url_path="reject-payment")
     def reject_payment(self, request, pk=None):

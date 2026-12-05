@@ -59,8 +59,8 @@ export const eventsService = {
     remove(id: number) {
       return useApi().delete(`/admin/event-registrations/${id}/`);
     },
-    review(id: number, action: "approve" | "reject" | "verify-payment" | "reject-payment") {
-      return useApi().post<EventRegistration>(`/admin/event-registrations/${id}/${action}/`);
+    review(id: number, action: "approve" | "reject" | "verify-payment" | "reject-payment", body?: { treasury: { account: number; amount: number } }) {
+      return useApi().post<EventRegistration>(`/admin/event-registrations/${id}/${action}/`, body);
     },
   },
 };

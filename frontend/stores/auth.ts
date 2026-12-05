@@ -21,7 +21,9 @@ export const useAuthStore = defineStore("auth", () => {
   // Madrinas: usuarias (no administradoras) con acceso a módulos puntuales del panel.
   const moduleAccess = computed(() => user.value?.module_access ?? null);
   const isMadrina = computed(() => !isAdmin.value && Boolean(moduleAccess.value && Object.keys(moduleAccess.value).length));
-  const canAccessAdmin = computed(() => isAdmin.value || isMadrina.value);
+  // Tesorería tiene su propio permiso: ni las administradoras entran sin él.
+  const treasury = computed(() => user.value?.treasury_access ?? null);
+  const canAccessAdmin = computed(() => isAdmin.value || isMadrina.value || Boolean(treasury.value));
 
   function hasModule(module: AdminModule) {
     return isAdmin.value || Boolean(moduleAccess.value?.[module]);
@@ -134,6 +136,7 @@ export const useAuthStore = defineStore("auth", () => {
     moduleAccess,
     isMadrina,
     canAccessAdmin,
+    treasury,
     hasModule,
     canCreateEvents,
     canChangeBlogAuthor,

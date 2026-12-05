@@ -11,6 +11,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from apps.access.services import module_access_payload
 from apps.core.validators import validate_image_file
+from apps.tesoreria.services import tesoreria_permissions
 
 from .models import Child, MemberProfile, Notification, Pregnancy
 
@@ -184,6 +185,7 @@ class UserSerializer(serializers.ModelSerializer):
     photo = serializers.SerializerMethodField()
     missing_festejos_data = serializers.SerializerMethodField()
     module_access = serializers.SerializerMethodField()
+    treasury_access = serializers.SerializerMethodField()
     has_portal_access = serializers.SerializerMethodField()
 
     class Meta:
@@ -212,6 +214,7 @@ class UserSerializer(serializers.ModelSerializer):
             "member_profile",
             "missing_festejos_data",
             "module_access",
+            "treasury_access",
             "needs_data_confirmation",
             "created_at",
         ]
@@ -240,6 +243,10 @@ class UserSerializer(serializers.ModelSerializer):
     def get_module_access(self, obj):
         # Madrinas: qué módulos del panel pueden usar (el frontend arma el menú con esto).
         return module_access_payload(obj)
+
+    def get_treasury_access(self, obj):
+        # None = no entra a la tesorería (ser administradora no basta).
+        return tesoreria_permissions(obj)
 
 
 class MeUpdateSerializer(DocumentIdMixin, serializers.ModelSerializer):

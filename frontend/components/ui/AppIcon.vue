@@ -47,6 +47,7 @@ const paths: Record<string, string> = {
   gift: "M4 10h16v10H4z M3 7h18v3H3z M12 7v13 M12 7c-1-3-5-3.5-5-1.5S10 7 12 7z M12 7c1-3 5-3.5 5-1.5S14 7 12 7z",
   calendar: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4",
   shield: "M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z M9 12l2 2 4-4",
+  wallet: "M4 7h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11 M16 13h.01",
   upload: "M12 16V4 M7 9l5-5 5 5 M5 20h14",
 };
 

@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "apps.portal",
     "apps.alimentacion",
     "apps.events",
+    "apps.tesoreria",
 ]
 
 MIDDLEWARE = [
@@ -120,6 +121,10 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Archivos que nunca se sirven por /media (comprobantes de tesorería): solo salen
+# por la API con permiso. Hay que incluir esta carpeta en los respaldos.
+PRIVATE_MEDIA_ROOT = Path(env("PRIVATE_MEDIA_ROOT", BASE_DIR / "private"))
 
 # Preparado para migrar a almacenamiento externo (S3/Cloudinary) sin tocar el
 # resto del código: bastaría con instalar django-storages y descomentar/ajustar

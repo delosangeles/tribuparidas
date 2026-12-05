@@ -1,4 +1,5 @@
 export * from "./events";
+export * from "./tesoreria";
 export * from "./portal";
 import type { PublicBenefit } from "./portal";
 
@@ -36,6 +37,8 @@ export interface User {
   missing_festejos_data?: string[];
   member_profile?: MemberProfile | null;
   module_access?: Record<string, ModuleAccessInfo> | null;
+  /** Tesorería: null = no entra (ser administradora no basta). */
+  treasury_access?: import("./tesoreria").TreasuryPermissions | null;
   created_at: string;
 }
 

@@ -5,6 +5,19 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ---
 
+## 2026-12-05
+
+### Módulo de Tesorería (dinero de la tribu) — sin desplegar
+Decidido con la usuaria: solo entra el Super Admin y quien se autorice (ser administradora no basta); los pagos de eventos entran al verificarlos; primera versión con comprobantes, Excel, balance por evento y confirmación de saldos.
+- **Backend (`apps/tesoreria`, migraciones `tesoreria.0001` y `core.0011` con el flag `tesoreria_module`):** `Account` (quién lo tiene, entidad, saldo inicial), `Movement` (entrada, salida, traslado; no se borra, se anula con motivo), `BalanceConfirmation` y `TesoreriaAccess` (ver + registrar / editar / anular). API en `/api/admin/treasury/`. No se registra en el admin de Django.
+- **Flag:** apagado = solo el Super Admin; activado = también las personas autorizadas. No hay nada público.
+- **Comprobantes privados:** se guardan en `backend/private/` (`PRIVATE_MEDIA_ROOT`), fuera de `/media`, y se descargan por la API con permiso.
+- **Eventos:** «Verificar pago» pregunta a qué cuenta llegó (a quien puede registrar); si no, el pago queda en Tesorería → Eventos «por registrar» (incluye los verificados antes). Rechazar el comprobante anula la entrada.
+- **Frontend:** `/admin/tesoreria` (`components/tesoreria/`, middleware `tesoreria.ts`, `authStore.treasury`).
+- **Corregido (ya pasaba antes):** en el panel, la campana de avisos (solo admin) daba 403 a quien no es administradora y mostraba la página de error al entrar directo; ahora solo se carga para admins.
+- **Pruebas:** backend en SQLite 429 pasan y falla la de `analytics` ya conocida; en Postgres 16, `tesoreria`, `events`, `core`, `users` y `access`: 172 pasan. Frontend: 72 pasan. Recorrido en navegador (Edge) con base temporal sin errores de consola.
+- **Al desplegar:** respaldo; `migrate` (core 0011, tesoreria 0001); comprobar que el servicio pueda escribir en `/opt/tribuparidas/repo/backend/private` y **sumar esa carpeta a los respaldos** (`pg_dump` no incluye archivos). Luego dar accesos y activar el flag en `/admin/lanzamiento`.
+
 ## 2026-11-17
 
 ### Alimentación Complementaria: «Recetarios PDF» y categoría «Familia / adultos»
