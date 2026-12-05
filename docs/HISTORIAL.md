@@ -7,7 +7,7 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-05
 
-### Módulo de Tesorería (dinero de la tribu) — sin desplegar
+### Módulo de Tesorería (dinero de la tribu)
 Decidido con la usuaria: solo entra el Super Admin y quien se autorice (ser administradora no basta); los pagos de eventos entran al verificarlos; primera versión con comprobantes, Excel, balance por evento y confirmación de saldos.
 - **Backend (`apps/tesoreria`, migraciones `tesoreria.0001` y `core.0011` con el flag `tesoreria_module`):** `Account` (quién lo tiene, entidad, saldo inicial), `Movement` (entrada, salida, traslado; no se borra, se anula con motivo), `BalanceConfirmation` y `TesoreriaAccess` (ver + registrar / editar / anular). API en `/api/admin/treasury/`. No se registra en el admin de Django.
 - **Flag:** apagado = solo el Super Admin; activado = también las personas autorizadas. No hay nada público.
@@ -16,7 +16,8 @@ Decidido con la usuaria: solo entra el Super Admin y quien se autorice (ser admi
 - **Frontend:** `/admin/tesoreria` (`components/tesoreria/`, middleware `tesoreria.ts`, `authStore.treasury`).
 - **Corregido (ya pasaba antes):** en el panel, la campana de avisos (solo admin) daba 403 a quien no es administradora y mostraba la página de error al entrar directo; ahora solo se carga para admins.
 - **Pruebas:** backend en SQLite 429 pasan y falla la de `analytics` ya conocida; en Postgres 16, `tesoreria`, `events`, `core`, `users` y `access`: 172 pasan. Frontend: 72 pasan. Recorrido en navegador (Edge) con base temporal sin errores de consola.
-- **Al desplegar:** respaldo; `migrate` (core 0011, tesoreria 0001); comprobar que el servicio pueda escribir en `/opt/tribuparidas/repo/backend/private` y **sumar esa carpeta a los respaldos** (`pg_dump` no incluye archivos). Luego dar accesos y activar el flag en `/admin/lanzamiento`.
+- **Desplegado 2026-12-05 ~14:07 UTC** (`a0225e5`, backend y frontend); migraciones core 0011 y tesoreria 0001. Respaldos: `/root/backup-pre-tesoreria-20261205-1407.sql` y `/root/backup-frontend-pre-tesoreria-20261205-1407.tar.gz`. Carpeta `backend/private/` creada (solo el usuario del servicio) y probada la escritura.
+- **Pendiente:** crear las cuentas, dar accesos y activar `tesoreria_module` en `/admin/lanzamiento` (quedó apagado). En el servidor no hay respaldos automáticos: al respaldar a mano hay que incluir `backend/private/` (`pg_dump` no incluye archivos).
 
 ## 2026-11-17
 
