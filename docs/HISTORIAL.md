@@ -7,13 +7,13 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-05
 
-### Festejos en calendario y fusión de cuentas repetidas — sin desplegar
+### Festejos en calendario y fusión de cuentas repetidas
 - **Calendario:** `/festejos` suma «Calendario» (mes y año, solo aprobados) y `/admin/festejos` suma «Año» y la cuadrícula del mes (tocar un día filtra la lista). `components/festejos/FestejosCalendar.vue` y `FestejosOverview.vue`, `utils/festejosCalendar.ts`. API: `scope=year` (solo genera el año actual y los vecinos; no se aprueba un año entero). `generator.py` ahora crea en bloque.
 - **Cuentas repetidas** (`/admin/duplicados`, solo Super Admin; decidido: revisión una por una, la sobrante se desactiva): sugiere por WhatsApp, nombre completo o cédula; comparación lado a lado, elección por dato (incluido el correo para entrar) y «no son la misma persona». `apps/users/duplicates.py`, migración `users/0012_fusion_de_cuentas` (`User.merged_into`, `UserMerge`, `DuplicateDismissal`). No borra nada: lo que choca con algo único se queda en la cuenta retirada; `UserMerge.details` guarda lo anterior. No hay «deshacer» en pantalla.
 - **Al sumar un módulo que apunte a usuarias:** clasificar la relación en `MOVES` / `HISTORY` (hay un test que falla si falta).
 - **Conteo en producción antes de fusionar:** 297 cuentas; 34 parejas con el mismo WhatsApp y 27 con el mismo nombre; 5 hijos repetidos dentro de una cuenta (la fusión no revisa duplicados dentro de una misma cuenta).
 - **Pruebas:** backend completo en Postgres 16: 450 pasan (antes del último ajuste de nombres de hijos); frontend 78. Recorrido en navegador sin errores de consola.
-- **Al desplegar:** respaldo; `migrate` (users 0012).
+- **Desplegado 2026-12-05 ~16:00 UTC** (`dff502c`, backend y frontend); migración users 0012. Respaldos: `/root/backup-pre-calendario-fusion-20261205-1600.sql` y `/root/backup-frontend-pre-calendario-fusion-20261205-1600.tar.gz`. Al desplegar había 39 parejas sugeridas (22 con dos o más coincidencias) y ninguna fusión hecha.
 
 ### Corrección: el visor de recetarios no mostraba el PDF — desplegado (`5d78684`)
 La usuaria vio «No pudimos mostrar el recetario aquí» en el celular. Reproducido en producción.
