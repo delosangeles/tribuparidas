@@ -7,14 +7,15 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-05
 
-### Módulo de Préstamos (créditos) — sin desplegar
+### Módulo de Préstamos (créditos)
 Pedido por la usuaria: monto, cuotas, interés total repartido por cuota, días de pago, detalle en la cuenta de quien recibe con subida de comprobantes, y acceso solo Super Admin y designados. Decidido: **separado de la Tesorería** (no mueve sus saldos) y con **lista de acceso propia**.
 - **Backend (`apps/prestamos`, migraciones `prestamos.0001` y `core.0012` con el flag `prestamos_module`):** `Loan`, `Installment` (capital e interés en pesos enteros; el sobrante va en la última), `Payment` (por revisar / aprobado / rechazado / anulado) y `PrestamosAccess` (ver + crear, aprobar, editar, anular). Lo pagado por cuota se calcula aplicando los pagos aprobados en orden. Con pagos ya no cambia el plan, solo las fechas. Nada se borra.
 - **API:** `/api/admin/loans/` (administración) y `/api/me/loans/` (solo lo propio; hasta 3 comprobantes por revisar por préstamo, 20 envíos/h). Comprobantes en `PRIVATE_MEDIA_ROOT`.
 - **Flag:** apagado = solo el Super Admin (quien recibe el préstamo tampoco lo ve); activado = designados y deudoras.
 - **Frontend:** `/admin/prestamos` (`components/prestamos/`) y `/dashboard/prestamos` («Mis préstamos» en el menú de la cuenta de quien tiene uno).
 - **Pruebas:** Postgres 16, `prestamos`, `tesoreria`, `events`, `core`, `users`, `access` y `portal`: 268 pasan. Frontend: 74 pasan. Recorrido en navegador (Edge) con base temporal, incluido celular, sin errores de consola.
-- **Al desplegar:** respaldo; `migrate` (core 0012, prestamos 0001); dar accesos y activar `prestamos_module` en `/admin/lanzamiento`.
+- **Desplegado 2026-12-05 ~15:01 UTC** (`3d1002d`, backend y frontend); migraciones core 0012 y prestamos 0001. Respaldos en el droplet: `/root/backup-pre-prestamos-20261205-1501.sql`, `/root/backup-frontend-pre-prestamos-20261205-1501.tar.gz` y `/root/backup-private-pre-prestamos-20261205-1501.tar.gz` (comprobantes). `prestamos_module` quedó apagado; `tesoreria_module` ya estaba activado.
+- **Pendiente:** dar accesos a préstamos y activar `prestamos_module` en `/admin/lanzamiento`.
 - No incluye: intereses de mora, avisos automáticos de cuotas ni descarga a Excel.
 
 ### Módulo de Tesorería (dinero de la tribu)
