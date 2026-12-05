@@ -37,7 +37,7 @@ const adminHome = computed(() => {
   if (authStore.hasModule("festejos")) return "/admin/festejos";
   if (authStore.hasModule("eventos")) return "/admin/eventos";
   if (authStore.hasModule("alimentacion")) return "/admin/alimentacion";
-  return "/admin/tesoreria";
+  return authStore.treasury ? "/admin/tesoreria" : "/admin/prestamos";
 });
 
 // Módulo portal (Mi tarjeta y Portal de emprendimientos): mismo criterio de lanzamiento.
@@ -172,6 +172,9 @@ async function handleLogout() {
             </NuxtLink>
             <NuxtLink v-if="portalVisible && authStore.hasPortalAccess" to="/portal" class="flex items-center gap-2 rounded-xl2 px-3 py-2 text-sm text-ink hover:bg-gold-light">
               <AppIcon name="briefcase" :size="16" /> Portal de mi emprendimiento
+            </NuxtLink>
+            <NuxtLink v-if="authStore.hasLoans && !authStore.isPortalAccount" to="/dashboard/prestamos" class="flex items-center gap-2 rounded-xl2 px-3 py-2 text-sm text-ink hover:bg-gold-light">
+              <AppIcon name="wallet" :size="16" /> Mis préstamos
             </NuxtLink>
             <NuxtLink v-if="!authStore.isPortalAccount" to="/dashboard/settings" class="flex items-center gap-2 rounded-xl2 px-3 py-2 text-sm text-ink hover:bg-gold-light">
               <AppIcon name="users" :size="16" /> Mi perfil

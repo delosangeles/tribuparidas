@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/", include("apps.alimentacion.urls")),
     path("api/", include("apps.events.urls")),
     path("api/", include("apps.tesoreria.urls")),
+    path("api/", include("apps.prestamos.urls")),
 ]
 
 if settings.DEBUG:

@@ -1,5 +1,6 @@
 export * from "./events";
 export * from "./tesoreria";
+export * from "./prestamos";
 export * from "./portal";
 import type { PublicBenefit } from "./portal";
 
@@ -39,6 +40,10 @@ export interface User {
   module_access?: Record<string, ModuleAccessInfo> | null;
   /** Tesorería: null = no entra (ser administradora no basta). */
   treasury_access?: import("./tesoreria").TreasuryPermissions | null;
+  /** Administración de préstamos: null = no entra. */
+  loans_access?: import("./prestamos").LoanPermissions | null;
+  /** Tiene préstamos a su nombre: ve «Mis préstamos». */
+  has_loans?: boolean;
   created_at: string;
 }
 

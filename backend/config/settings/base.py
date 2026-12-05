@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.alimentacion",
     "apps.events",
     "apps.tesoreria",
+    "apps.prestamos",
 ]
 
 MIDDLEWARE = [
@@ -150,6 +151,7 @@ REST_FRAMEWORK = {
         "event_register": "20/hour",
         "event_edit": "60/hour",
         "event_memory": "20/hour",
+        "loan_payment": "20/hour",
     },
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",

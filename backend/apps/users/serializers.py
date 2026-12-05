@@ -11,6 +11,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from apps.access.services import module_access_payload
 from apps.core.validators import validate_image_file
+from apps.prestamos.services import own_loans, prestamos_permissions
 from apps.tesoreria.services import tesoreria_permissions
 
 from .models import Child, MemberProfile, Notification, Pregnancy
@@ -186,6 +187,8 @@ class UserSerializer(serializers.ModelSerializer):
     missing_festejos_data = serializers.SerializerMethodField()
     module_access = serializers.SerializerMethodField()
     treasury_access = serializers.SerializerMethodField()
+    loans_access = serializers.SerializerMethodField()
+    has_loans = serializers.SerializerMethodField()
     has_portal_access = serializers.SerializerMethodField()
 
     class Meta:
@@ -215,6 +218,8 @@ class UserSerializer(serializers.ModelSerializer):
             "missing_festejos_data",
             "module_access",
             "treasury_access",
+            "loans_access",
+            "has_loans",
             "needs_data_confirmation",
             "created_at",
         ]
@@ -247,6 +252,13 @@ class UserSerializer(serializers.ModelSerializer):
     def get_treasury_access(self, obj):
         # None = no entra a la tesorería (ser administradora no basta).
         return tesoreria_permissions(obj)
+
+    def get_loans_access(self, obj):
+        return prestamos_permissions(obj)
+
+    def get_has_loans(self, obj):
+        # ¿Se le muestra «Mis préstamos»?
+        return own_loans(obj).exists()
 
 
 class MeUpdateSerializer(DocumentIdMixin, serializers.ModelSerializer):

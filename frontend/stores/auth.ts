@@ -23,7 +23,10 @@ export const useAuthStore = defineStore("auth", () => {
   const isMadrina = computed(() => !isAdmin.value && Boolean(moduleAccess.value && Object.keys(moduleAccess.value).length));
   // Tesorería tiene su propio permiso: ni las administradoras entran sin él.
   const treasury = computed(() => user.value?.treasury_access ?? null);
-  const canAccessAdmin = computed(() => isAdmin.value || isMadrina.value || Boolean(treasury.value));
+  // Préstamos: acceso propio para administrarlos; `hasLoans` es la persona que recibió uno.
+  const loans = computed(() => user.value?.loans_access ?? null);
+  const hasLoans = computed(() => Boolean(user.value?.has_loans));
+  const canAccessAdmin = computed(() => isAdmin.value || isMadrina.value || Boolean(treasury.value || loans.value));
 
   function hasModule(module: AdminModule) {
     return isAdmin.value || Boolean(moduleAccess.value?.[module]);
@@ -137,6 +140,8 @@ export const useAuthStore = defineStore("auth", () => {
     isMadrina,
     canAccessAdmin,
     treasury,
+    loans,
+    hasLoans,
     hasModule,
     canCreateEvents,
     canChangeBlogAuthor,

@@ -11,9 +11,13 @@ const ENTREPRENEUR_LINKS = [
 ];
 const SETTINGS_LINK = { to: "/dashboard/settings", label: "Configuración", icon: "settings" };
 
-const links = computed(() =>
-  authStore.isEntrepreneur ? [...ENTREPRENEUR_LINKS, SETTINGS_LINK] : [SETTINGS_LINK]
-);
+const LOANS_LINK = { to: "/dashboard/prestamos", label: "Mis préstamos", icon: "wallet" };
+
+const links = computed(() => [
+  ...(authStore.isEntrepreneur ? ENTREPRENEUR_LINKS : []),
+  ...(authStore.hasLoans ? [LOANS_LINK] : []),
+  SETTINGS_LINK,
+]);
 
 const menuOpen = ref(false);
 watch(() => useRoute().fullPath, () => {

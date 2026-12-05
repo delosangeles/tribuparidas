@@ -27,5 +27,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Madrina sin acceso a esta página: llevarla a su primer módulo.
   const first = MODULE_ROUTES.find(([name]) => authStore.hasModule(name));
   if (first) return navigateTo(first[1]);
-  return navigateTo(authStore.treasury ? "/admin/tesoreria" : "/emprendimientos");
+  if (authStore.treasury) return navigateTo("/admin/tesoreria");
+  return navigateTo(authStore.loans ? "/admin/prestamos" : "/emprendimientos");
 });
