@@ -47,6 +47,8 @@ export default defineNuxtConfig({
   components: [{ path: "~/components", pathPrefix: false }],
 
   vite: {
+    // El worker de pdf.js es un módulo; así se publica como .js.
+    worker: { format: "es" },
     server: {
       // El watcher nativo no detecta cambios de forma confiable con bind
       // mounts de Docker en Windows; polling con intervalo moderado evita

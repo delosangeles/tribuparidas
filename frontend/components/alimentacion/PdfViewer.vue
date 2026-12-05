@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { sameSiteUrl } from "~/utils/sameSiteUrl";
+
 // Visor de PDF que se ve igual en celular y en computador: dibuja cada página
 // como imagen (pdf.js). Los navegadores móviles no incrustan PDF en un iframe.
 const props = defineProps<{ url: string; title: string }>();
@@ -63,9 +65,11 @@ function build() {
 async function load() {
   try {
     const pdfjs = await import("pdfjs-dist");
-    const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
+    // «?worker&url» lo publica como .js: el servidor entrega los .mjs como descarga
+    // y el navegador se niega a ejecutarlos.
+    const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?worker&url");
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    pdfDoc = await pdfjs.getDocument({ url: props.url }).promise;
+    pdfDoc = await pdfjs.getDocument({ url: sameSiteUrl(props.url, window.location.href) }).promise;
     total.value = pdfDoc.numPages;
     status.value = "ready";
     await nextTick();

@@ -7,6 +7,13 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-05
 
+### Corrección: el visor de recetarios no mostraba el PDF — sin desplegar
+La usuaria vio «No pudimos mostrar el recetario aquí» en el celular. Reproducido en producción.
+- **Causa 1:** nginx entrega el worker `.mjs` de pdf.js como `application/octet-stream` y el navegador no lo ejecuta (fallaba para todos). Ahora se importa con `?worker&url` y se publica como `.js` (`vite.worker.format = "es"`).
+- **Causa 2 (a quien entra por `www.`):** la API entrega la URL del PDF sin `www` y `/media/` no manda CORS. `utils/sameSiteUrl.ts` pide el archivo en el dominio de la página (visor, «Abrir» y «Descargar»).
+- **Pruebas:** frontend 76 pasan; frontend nuevo contra la API y el PDF reales, con y sin `www`, perfil de celular: el recetario de 60 páginas se dibuja sin errores.
+- Solo requiere desplegar el frontend (sin cambios en backend ni nginx).
+
 ### Módulo de Préstamos (créditos)
 Pedido por la usuaria: monto, cuotas, interés total repartido por cuota, días de pago, detalle en la cuenta de quien recibe con subida de comprobantes, y acceso solo Super Admin y designados. Decidido: **separado de la Tesorería** (no mueve sus saldos) y con **lista de acceso propia**.
 - **Backend (`apps/prestamos`, migraciones `prestamos.0001` y `core.0012` con el flag `prestamos_module`):** `Loan`, `Installment` (capital e interés en pesos enteros; el sobrante va en la última), `Payment` (por revisar / aprobado / rechazado / anulado) y `PrestamosAccess` (ver + crear, aprobar, editar, anular). Lo pagado por cuota se calcula aplicando los pagos aprobados en orden. Con pagos ya no cambia el plan, solo las fechas. Nada se borra.

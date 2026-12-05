@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { alimentacionService } from "~/services/alimentacion.service";
 import type { CookbookDetail } from "~/types/alimentacion";
+import { sameSiteUrl } from "~/utils/sameSiteUrl";
 
 definePageMeta({ middleware: "alimentacion" });
 
@@ -24,6 +25,8 @@ try {
 }
 
 const b = book.value;
+// En el mismo dominio de la página, para que «Descargar» descargue de verdad.
+const pdfUrl = computed(() => (book.value?.pdf ? sameSiteUrl(book.value.pdf, window.location.href) : ""));
 usePageSeo({
   title: b ? b.title : "Recetario no encontrado",
   description: b?.summary || "",
@@ -57,10 +60,10 @@ if (!b) useHead({ meta: [{ name: "robots", content: "noindex" }] });
 
       <template v-if="book.pdf">
         <div class="flex flex-wrap gap-2">
-          <a :href="book.pdf" target="_blank" rel="noopener" class="btn-primary">Abrir en pantalla completa</a>
-          <a :href="book.pdf" download class="btn-outline">Descargar PDF</a>
+          <a :href="pdfUrl" target="_blank" rel="noopener" class="btn-primary">Abrir en pantalla completa</a>
+          <a :href="pdfUrl" download class="btn-outline">Descargar PDF</a>
         </div>
-        <ClientOnly><PdfViewer :url="book.pdf" :title="book.title" /></ClientOnly>
+        <ClientOnly><PdfViewer :url="pdfUrl" :title="book.title" /></ClientOnly>
       </template>
       <EmptyState v-else icon="file-text" title="Este recetario aún no tiene archivo" />
     </article>
