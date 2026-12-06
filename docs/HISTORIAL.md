@@ -7,13 +7,14 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-06
 
-### Módulo «Información de interés» (empleo, alquileres, colegios, TV para niños) — sin desplegar
+### Módulo «Información de interés» (empleo, alquileres, colegios, TV para niños) 
 Decidido con la usuaria: publican el equipo y las usuarias (estas con aprobación) y solo lo ven usuarias aprobadas.
 - **Backend (`apps/informacion`, migraciones `informacion.0001/0002`, `access.0005`, `core.0013` con el flag `informacion_module`):** `InfoCategory` (sembradas: Ofertas de trabajo, Inmuebles en alquiler, Colegios y jardines, TV y contenido para niños, Otros; el equipo crea más), `InfoPost` (título, descripción, ciudad/barrio, valor en texto libre, contacto, enlace, vence el, estado por revisar/publicada/rechazada) e `InfoImage` (hasta 5 fotos con nombre aleatorio). API `/api/info/` (usuarias) y `/api/admin/info/` (equipo, módulo de madrina `informacion`).
 - **Reglas:** el equipo con «agregar» publica directo; las usuarias quedan «por revisar» (máx. 5 pendientes, 10 envíos/h); editar algo ya revisado lo devuelve a revisión; rechazar exige motivo (lo ve la autora); lo vencido deja de verse; la fusión de cuentas mueve las publicaciones. Antes del lanzamiento la API responde 404 salvo al equipo.
 - **Frontend:** `/informacion` (lista con categorías y búsqueda, «Publicar», «Mis publicaciones»), `/informacion/<id>` (fotos, WhatsApp, enlace; la autora edita o elimina) y `/admin/informacion` (revisión y categorías). Enlace «Información de interés» en el menú (solo con sesión y lanzado).
 - **Pruebas:** backend `informacion`, `users`, `access`: pasan en SQLite; frontend 81; recorrido en navegador (celular y panel) sin errores de consola.
-- **Al desplegar:** respaldo; `migrate`; dar el módulo a las madrinas que lo administren en `/admin/madrinas`; activar `informacion_module` en `/admin/lanzamiento`.
+- **Desplegado 2026-12-06 ~12:40 UTC** (`aeecdc7`, backend y frontend); migraciones access 0005, core 0013, informacion 0001/0002. Respaldos: `/root/backup-pre-informacion-20261206-1239.sql` y `/root/backup-frontend-pre-informacion-20261206-1239.tar.gz`. `informacion_module` quedó apagado.
+- **Pendiente:** dar el módulo a las madrinas que lo administren (`/admin/madrinas`) y activarlo en `/admin/lanzamiento`.
 - No incluye: avisos al equipo cuando llega una publicación (se ven en el contador «Por revisar» del panel), comentarios ni «me interesa».
 
 ## 2026-12-05
