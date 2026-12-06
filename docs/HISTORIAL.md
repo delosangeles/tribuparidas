@@ -7,6 +7,12 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-06
 
+### Menú del panel admin por categorías — sin desplegar
+- `components/layout/AdminSidebar.vue` ahora agrupa los 20 enlaces en desplegables: **Comunidad** (Usuarios, Cuentas repetidas, Membresías, Emprendimientos, Portal de emprendimientos, Categorías), **Contenido** (Blog, Noticias, Información de interés, Alimentación complementaria), **Eventos y festejos**, **Dinero** (Tesorería, Préstamos) y **Sistema** (Madrinas, Lanzamiento, Analítica, Reportes, Historial, Ajustes). El Dashboard queda suelto arriba.
+- Quien no tiene acceso a nada de un grupo no lo ve (madrinas, tesorería, préstamos y lo del Super Admin siguen igual). Se abre solo el grupo de la página actual; los demás se recuerdan en el navegador. Cerrado, el grupo muestra la suma de pendientes (usuarios por revisar, blogs en revisión, publicaciones de interés por revisar).
+- La definición vive en `utils/adminMenu.ts` (con tests): para sumar una página al panel, agregarla ahí.
+- Pruebas: frontend 87; recorrido en navegador (escritorio y celular) sin errores de consola. Solo frontend.
+
 ### Módulo «Información de interés» (empleo, alquileres, colegios, TV para niños) 
 Decidido con la usuaria: publican el equipo y las usuarias (estas con aprobación) y solo lo ven usuarias aprobadas.
 - **Backend (`apps/informacion`, migraciones `informacion.0001/0002`, `access.0005`, `core.0013` con el flag `informacion_module`):** `InfoCategory` (sembradas: Ofertas de trabajo, Inmuebles en alquiler, Colegios y jardines, TV y contenido para niños, Otros; el equipo crea más), `InfoPost` (título, descripción, ciudad/barrio, valor en texto libre, contacto, enlace, vence el, estado por revisar/publicada/rechazada) e `InfoImage` (hasta 5 fotos con nombre aleatorio). API `/api/info/` (usuarias) y `/api/admin/info/` (equipo, módulo de madrina `informacion`).

@@ -1,77 +1,75 @@
 <script setup lang="ts">
 import { blogService } from "~/services/blog.service";
+import { infoAdminService } from "~/services/informacion.service";
 import { userService } from "~/services/user.service";
-import type { AdminModule } from "~/types";
+import { groupOfPath, isActivePath, visibleMenu } from "~/utils/adminMenu";
 
 const authStore = useAuthStore();
+const route = useRoute();
 
-// `module`: las madrinas solo ven los enlaces de los módulos que tienen asignados.
-const BASE_LINKS: { to: string; label: string; icon: string; module?: AdminModule; treasury?: boolean; loans?: boolean }[] = [
-  { to: "/admin", label: "Dashboard", icon: "chart" },
-  { to: "/admin/businesses", label: "Emprendimientos", icon: "briefcase" },
-  { to: "/admin/blog", label: "Blog", icon: "file-text", module: "blog" },
-  { to: "/admin/news", label: "Noticias", icon: "newspaper" },
-  { to: "/admin/eventos", label: "Eventos", icon: "calendar", module: "eventos" },
-  { to: "/admin/informacion", label: "Información de interés", icon: "newspaper", module: "informacion" },
-  { to: "/admin/tesoreria", label: "Tesorería", icon: "wallet", treasury: true },
-  { to: "/admin/prestamos", label: "Préstamos", icon: "wallet", loans: true },
-  { to: "/admin/users", label: "Usuarios", icon: "users", module: "usuarios" },
-  { to: "/admin/duenas", label: "Portal de emprendimientos", icon: "briefcase" },
-  { to: "/admin/membresias", label: "Membresías", icon: "shield" },
-  { to: "/admin/festejos", label: "Festejos", icon: "gift", module: "festejos" },
-  { to: "/admin/alimentacion", label: "Alimentación complementaria", icon: "leaf", module: "alimentacion" },
-  { to: "/admin/categories", label: "Categorías", icon: "box" },
-  { to: "/admin/activity", label: "Historial", icon: "clock" },
-  { to: "/admin/ajustes", label: "Ajustes", icon: "settings" },
-];
-
-const SUPERADMIN_LINKS = [
-  { to: "/admin/analytics", label: "Analítica", icon: "chart" },
-  { to: "/admin/madrinas", label: "Madrinas", icon: "shield" },
-  { to: "/admin/duplicados", label: "Cuentas repetidas", icon: "users" },
-  { to: "/admin/reportes", label: "Reportes mensuales", icon: "file-text" },
-  { to: "/admin/launch", label: "Lanzamiento", icon: "star" },
-];
-
-const links = computed(() => {
-  // Tesorería y préstamos solo aparecen a quien tiene acceso, sea administradora o no.
-  const allowed = BASE_LINKS.filter((link) => (!link.treasury || authStore.treasury) && (!link.loans || authStore.loans));
-  if (authStore.isSuperAdmin) return [...allowed, ...SUPERADMIN_LINKS];
-  if (authStore.isAdmin) return allowed;
-  return allowed.filter((link) => link.treasury || link.loans || (link.module && authStore.hasModule(link.module)));
-});
+const menu = computed(() =>
+  visibleMenu({
+    isSuperAdmin: authStore.isSuperAdmin,
+    isAdmin: authStore.isAdmin,
+    hasModule: authStore.hasModule,
+    treasury: Boolean(authStore.treasury),
+    loans: Boolean(authStore.loans),
+  }),
+);
 
 // Contadores del menú; una madrina solo pide los de sus módulos.
-const pendingUsers = ref(0);
-if (authStore.hasModule("usuarios")) {
-  userService
-    .adminList({ needs_review: true, page_size: 1 })
-    .then(({ data }) => {
-      pendingUsers.value = data.count;
+const badges = reactive<Record<string, number>>({});
+function count(path: string, load: () => Promise<number>) {
+  load()
+    .then((total) => {
+      badges[path] = total;
     })
     .catch(() => {});
 }
+if (authStore.hasModule("usuarios")) count("/admin/users", async () => (await userService.adminList({ needs_review: true, page_size: 1 })).data.count);
+if (authStore.hasModule("blog")) count("/admin/blog", async () => (await blogService.list({ status: "IN_REVIEW", page_size: 1 })).data.count);
+if (authStore.hasModule("informacion")) count("/admin/informacion", async () => (await infoAdminService.summary()).data.pending);
 
-const pendingBlogPosts = ref(0);
-if (authStore.hasModule("blog")) {
-  blogService
-    .list({ status: "IN_REVIEW", page_size: 1 })
-    .then(({ data }) => {
-      pendingBlogPosts.value = data.count;
-    })
-    .catch(() => {});
+const groupBadge = (links: { to: string }[]) => links.reduce((sum, link) => sum + (badges[link.to] ?? 0), 0);
+
+// Grupos desplegados: el de la página actual siempre; los demás, como los dejó la persona.
+const STORAGE_KEY = "admin_menu_open";
+const open = ref<string[]>([]);
+try {
+  open.value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+} catch {
+  // sin almacenamiento: arranca solo con el grupo actual
+}
+function reveal() {
+  const current = groupOfPath(menu.value.groups, route.path);
+  if (current && !open.value.includes(current)) open.value.push(current);
+}
+reveal();
+function toggle(key: string) {
+  open.value = open.value.includes(key) ? open.value.filter((k) => k !== key) : [...open.value, key];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(open.value));
+  } catch {
+    // no pasa nada si no se puede recordar
+  }
 }
 
 // En celular el menú va plegado para no empujar el contenido fuera de la primera pantalla.
 const menuOpen = ref(false);
-watch(() => useRoute().fullPath, () => {
-  menuOpen.value = false;
-});
+watch(
+  () => route.fullPath,
+  () => {
+    menuOpen.value = false;
+    reveal();
+  },
+);
 
 async function handleLogout() {
   await authStore.logout();
   navigateTo("/");
 }
+
+const linkClass = "flex items-center justify-between rounded-xl2 px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-gold-light hover:text-gold";
 </script>
 
 <template>
@@ -91,33 +89,50 @@ async function handleLogout() {
         <AppIcon :name="menuOpen ? 'x' : 'menu'" :size="18" />
       </button>
     </div>
-    <div :class="[menuOpen ? 'flex' : 'hidden', 'flex-col gap-1 md:flex']">
-    <p class="px-3 pb-3 pt-3 text-xs font-semibold uppercase tracking-wide text-muted md:pt-0">Panel de administración</p>
-    <NuxtLink
-      v-for="link in links"
-      :key="link.to"
-      :to="link.to"
-      class="flex items-center justify-between rounded-xl2 px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-gold-light hover:text-gold"
-      active-class="!bg-gold-light !text-gold"
-    >
-      <span class="flex items-center gap-3">
-        <AppIcon :name="link.icon" :size="18" />
-        {{ link.label }}
-      </span>
-      <span v-if="link.to === '/admin/users' && pendingUsers > 0" class="rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-white">
-        {{ pendingUsers }}
-      </span>
-      <span v-if="link.to === '/admin/blog' && pendingBlogPosts > 0" class="rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-white">
-        {{ pendingBlogPosts }}
-      </span>
-    </NuxtLink>
+    <nav :class="[menuOpen ? 'flex' : 'hidden', 'flex-col gap-1 md:flex']" aria-label="Panel de administración">
+      <p class="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-wide text-muted md:pt-0">Panel de administración</p>
 
-    <button
-      class="mt-4 flex items-center gap-3 rounded-xl2 px-3 py-2.5 text-left text-sm font-medium text-rose-500 hover:bg-rose-50"
-      @click="handleLogout"
-    >
-      <AppIcon name="logout" :size="18" /> Cerrar sesión
-    </button>
-    </div>
+      <NuxtLink v-if="menu.dashboard" :to="menu.dashboard.to" :class="linkClass" :active-class="''" :exact-active-class="'!bg-gold-light !text-gold'">
+        <span class="flex items-center gap-3"><AppIcon :name="menu.dashboard.icon" :size="18" /> {{ menu.dashboard.label }}</span>
+      </NuxtLink>
+
+      <div v-for="group in menu.groups" :key="group.key">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between rounded-xl2 px-3 py-2.5 text-sm font-semibold text-ink transition hover:bg-gold-light/60"
+          :aria-expanded="open.includes(group.key)"
+          :aria-controls="`menu-${group.key}`"
+          @click="toggle(group.key)"
+        >
+          <span class="flex items-center gap-3"><AppIcon :name="group.icon" :size="18" class="text-gold" /> {{ group.label }}</span>
+          <span class="flex items-center gap-2">
+            <span v-if="!open.includes(group.key) && groupBadge(group.links) > 0" class="rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-white">{{ groupBadge(group.links) }}</span>
+            <AppIcon name="chevron" :size="14" class="text-muted transition" :class="open.includes(group.key) ? 'rotate-90' : ''" />
+          </span>
+        </button>
+        <div v-show="open.includes(group.key)" :id="`menu-${group.key}`" class="ml-4 flex flex-col gap-0.5 border-l border-line pl-2">
+          <NuxtLink
+            v-for="link in group.links"
+            :key="link.to"
+            :to="link.to"
+            :class="[linkClass, isActivePath(route.path, link.to) && '!bg-gold-light !text-gold']"
+            :aria-current="isActivePath(route.path, link.to) ? 'page' : undefined"
+          >
+            <span class="flex items-center gap-3">
+              <AppIcon :name="link.icon" :size="16" />
+              {{ link.label }}
+            </span>
+            <span v-if="(badges[link.to] ?? 0) > 0" class="rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-white">{{ badges[link.to] }}</span>
+          </NuxtLink>
+        </div>
+      </div>
+
+      <button
+        class="mt-4 flex items-center gap-3 rounded-xl2 px-3 py-2.5 text-left text-sm font-medium text-rose-500 hover:bg-rose-50"
+        @click="handleLogout"
+      >
+        <AppIcon name="logout" :size="18" /> Cerrar sesión
+      </button>
+    </nav>
   </aside>
 </template>
