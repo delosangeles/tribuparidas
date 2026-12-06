@@ -7,11 +7,12 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-06
 
-### Menú del panel admin por categorías — sin desplegar
+### Menú del panel admin por categorías
 - `components/layout/AdminSidebar.vue` ahora agrupa los 20 enlaces en desplegables: **Comunidad** (Usuarios, Cuentas repetidas, Membresías, Emprendimientos, Portal de emprendimientos, Categorías), **Contenido** (Blog, Noticias, Información de interés, Alimentación complementaria), **Eventos y festejos**, **Dinero** (Tesorería, Préstamos) y **Sistema** (Madrinas, Lanzamiento, Analítica, Reportes, Historial, Ajustes). El Dashboard queda suelto arriba.
 - Quien no tiene acceso a nada de un grupo no lo ve (madrinas, tesorería, préstamos y lo del Super Admin siguen igual). Se abre solo el grupo de la página actual; los demás se recuerdan en el navegador. Cerrado, el grupo muestra la suma de pendientes (usuarios por revisar, blogs en revisión, publicaciones de interés por revisar).
 - La definición vive en `utils/adminMenu.ts` (con tests): para sumar una página al panel, agregarla ahí.
 - Pruebas: frontend 87; recorrido en navegador (escritorio y celular) sin errores de consola. Solo frontend.
+- **Desplegado 2026-12-06** (solo frontend). Respaldo previo en el droplet: `/root/backup-frontend-pre-menu-*.tar.gz`.
 
 ### Módulo «Información de interés» (empleo, alquileres, colegios, TV para niños) 
 Decidido con la usuaria: publican el equipo y las usuarias (estas con aprobación) y solo lo ven usuarias aprobadas.
