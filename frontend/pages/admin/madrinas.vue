@@ -14,6 +14,7 @@ const MODULES: { key: AdminModule; label: string; hint: string; icon: string }[]
   { key: "usuarios", label: "Usuarios", hint: "Aprobar (activar) y editar usuarias. No toca cuentas de administradoras.", icon: "users" },
   { key: "festejos", label: "Festejos", hint: "Aprobar, agregar, editar y eliminar festejos.", icon: "gift" },
   { key: "alimentacion", label: "Alimentación complementaria", hint: "Guías, recetas, alimentos y catálogos. «Aprobar» = publicar y ocultar.", icon: "leaf" },
+  { key: "informacion", label: "Información de interés", hint: "Aprobar o rechazar lo que envían las usuarias, publicar, editar y eliminar. Administra las categorías.", icon: "newspaper" },
   { key: "eventos", label: "Eventos", hint: "Ver inscripciones y datos de los eventos que le asignes. «Aprobar» = aprobar inscripciones y pagos.", icon: "calendar" },
 ];
 const ACTIONS: { key: AdminAction; label: string }[] = [
@@ -67,7 +68,7 @@ const emptyModuleForm = (): ModuleForm => ({ enabled: false, can_add: false, can
 
 const showEditor = ref(false);
 const target = ref<{ id: number; label: string } | null>(null);
-const form = reactive<Record<AdminModule, ModuleForm>>({ blog: emptyModuleForm(), usuarios: emptyModuleForm(), festejos: emptyModuleForm(), alimentacion: emptyModuleForm(), eventos: emptyModuleForm() });
+const form = reactive<Record<AdminModule, ModuleForm>>({ blog: emptyModuleForm(), usuarios: emptyModuleForm(), festejos: emptyModuleForm(), alimentacion: emptyModuleForm(), eventos: emptyModuleForm(), informacion: emptyModuleForm() });
 const saving = ref(false);
 const editorError = ref("");
 

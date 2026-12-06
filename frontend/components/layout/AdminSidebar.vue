@@ -12,6 +12,7 @@ const BASE_LINKS: { to: string; label: string; icon: string; module?: AdminModul
   { to: "/admin/blog", label: "Blog", icon: "file-text", module: "blog" },
   { to: "/admin/news", label: "Noticias", icon: "newspaper" },
   { to: "/admin/eventos", label: "Eventos", icon: "calendar", module: "eventos" },
+  { to: "/admin/informacion", label: "Información de interés", icon: "newspaper", module: "informacion" },
   { to: "/admin/tesoreria", label: "Tesorería", icon: "wallet", treasury: true },
   { to: "/admin/prestamos", label: "Préstamos", icon: "wallet", loans: true },
   { to: "/admin/users", label: "Usuarios", icon: "users", module: "usuarios" },

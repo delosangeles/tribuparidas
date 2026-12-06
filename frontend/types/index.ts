@@ -2,6 +2,7 @@ export * from "./events";
 export * from "./tesoreria";
 export * from "./prestamos";
 export * from "./duplicates";
+export * from "./informacion";
 export * from "./portal";
 import type { PublicBenefit } from "./portal";
 
@@ -61,7 +62,7 @@ export interface ModuleAccessInfo {
   events?: number[] | null;
 }
 
-export type AdminModule = "usuarios" | "blog" | "festejos" | "alimentacion" | "eventos";
+export type AdminModule = "usuarios" | "blog" | "festejos" | "alimentacion" | "eventos" | "informacion";
 export type AdminAction = "add" | "approve" | "edit" | "delete";
 
 export type RegistrationStatus = "registered" | "pending_registration";

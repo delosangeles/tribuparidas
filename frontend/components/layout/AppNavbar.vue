@@ -37,6 +37,7 @@ const adminHome = computed(() => {
   if (authStore.hasModule("festejos")) return "/admin/festejos";
   if (authStore.hasModule("eventos")) return "/admin/eventos";
   if (authStore.hasModule("alimentacion")) return "/admin/alimentacion";
+  if (authStore.hasModule("informacion")) return "/admin/informacion";
   return authStore.treasury ? "/admin/tesoreria" : "/admin/prestamos";
 });
 
@@ -49,6 +50,9 @@ const alimentacionOpen = computed(() => featureFlagStore.isAlimentacionLive || a
 
 // Eventos («Recuerdos»): se revela en el lanzamiento; antes solo lo ve quien lo administra.
 const canSeeEvents = computed(() => featureFlagStore.isEventsLive || authStore.hasModule("eventos"));
+
+// Información de interés: solo usuarias con sesión; se revela en el lanzamiento y antes solo la ve el equipo.
+const canSeeInfo = computed(() => authStore.isAuthenticated && (featureFlagStore.isInformacionLive || authStore.hasModule("informacion")));
 
 const canSeeBlog = computed(() => featureFlagStore.isBlogLive || authStore.isAdmin);
 // Igual que el blog: los festejos se revelan en la fecha de lanzamiento, pero
@@ -92,6 +96,7 @@ async function handleLogout() {
         <NuxtLink to="/noticias" class="transition hover:text-gold" active-class="text-gold">Noticias</NuxtLink>
         <NuxtLink v-if="canSeeEvents" to="/eventos" class="transition hover:text-gold" active-class="text-gold">Eventos</NuxtLink>
         <NuxtLink v-if="canSeeFestejos" to="/festejos" class="transition hover:text-gold" active-class="text-gold">Festejos</NuxtLink>
+        <NuxtLink v-if="canSeeInfo" to="/informacion" class="transition hover:text-gold" active-class="text-gold">Información de interés</NuxtLink>
         <NuxtLink v-if="alimentacionOpen" to="/alimentacion-complementaria" class="flex items-center gap-2 transition hover:text-gold" active-class="text-gold">
           Alimentación Complementaria
           <span v-if="!featureFlagStore.isAlimentacionLive" class="badge bg-gold-light text-gold-dark">Oculto al público</span>
@@ -232,6 +237,15 @@ async function handleLogout() {
         @click="mobileNavOpen = false"
       >
         Festejos
+      </NuxtLink>
+      <NuxtLink
+        v-if="canSeeInfo"
+        to="/informacion"
+        class="rounded-xl2 px-3 py-2.5 transition hover:bg-gold-light hover:text-gold"
+        active-class="!bg-gold-light !text-gold"
+        @click="mobileNavOpen = false"
+      >
+        Información de interés
       </NuxtLink>
       <NuxtLink
         v-if="alimentacionOpen"
