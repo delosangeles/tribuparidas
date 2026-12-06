@@ -169,3 +169,35 @@ class MonthlyReport(models.Model):
 
     def __str__(self):
         return f"Reporte {self.year}-{self.month:02d}"
+
+
+class UsageEvent(models.Model):
+    """Algo que hizo una usuaria dentro de un módulo y que las visitas de página no muestran
+    (tocar «WhatsApp» en un contacto, compartir un festejo…). No guarda quién: solo qué y cuándo."""
+
+    module = models.CharField(max_length=20)
+    action = models.CharField(max_length=20)
+    object_id = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["module", "action", "created_at"])]
+
+
+class Deployment(models.Model):
+    """Cada vez que se publica una versión nueva (lo registran los scripts de despliegue). Sirve para
+    llevar el control en los reportes mensuales y saber qué cambió y cuándo."""
+
+    class Part(models.TextChoices):
+        BACKEND = "backend", "Servidor"
+        FRONTEND = "frontend", "Página"
+
+    deployed_at = models.DateTimeField(default=timezone.now)
+    part = models.CharField(max_length=10, choices=Part.choices)
+    commit = models.CharField(max_length=40, blank=True)
+    summary = models.CharField(max_length=200)
+    # Cargado a mano desde el historial (la fecha es aproximada), no por el script.
+    backfilled = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-deployed_at", "-id"]

@@ -15,7 +15,7 @@ describe("menú del panel", () => {
   it("agrupa todo y no repite enlaces", () => {
     const all = MENU_GROUPS.flatMap((g) => g.links.map((l) => l.to));
     expect(new Set(all).size).toBe(all.length);
-    expect(all).toHaveLength(20); // los mismos 20 enlaces de antes (sin el Dashboard), sin perder ninguno
+    expect(all).toHaveLength(21); // los 20 de antes (sin el Dashboard) más el directorio, sin perder ninguno
   });
 
   it("la administradora ve todo menos lo del Super Admin, tesorería y préstamos", () => {
@@ -29,7 +29,7 @@ describe("menú del panel", () => {
   });
 
   it("el Super Admin ve todo lo que tenga permiso", () => {
-    expect(paths(viewer({ isAdmin: true, isSuperAdmin: true, treasury: true, loans: true }))).toHaveLength(20);
+    expect(paths(viewer({ isAdmin: true, isSuperAdmin: true, treasury: true, loans: true }))).toHaveLength(21);
   });
 
   it("una madrina solo ve sus módulos y los grupos que no quedan vacíos", () => {

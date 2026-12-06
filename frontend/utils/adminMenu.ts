@@ -26,6 +26,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     links: [
       { to: "/admin/users", label: "Usuarios", icon: "users", module: "usuarios" },
       { to: "/admin/duplicados", label: "Cuentas repetidas", icon: "users", access: "superadmin" },
+      { to: "/admin/directorio", label: "Directorio de contactos", icon: "users", module: "directorio" },
       { to: "/admin/membresias", label: "Membresías", icon: "shield" },
       { to: "/admin/businesses", label: "Emprendimientos", icon: "briefcase" },
       { to: "/admin/duenas", label: "Portal de emprendimientos", icon: "briefcase" },

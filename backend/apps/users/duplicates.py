@@ -54,6 +54,8 @@ MOVES = [
     ("prestamos.PrestamosAccess", "user", "acceso a préstamos"),
     ("prestamos.Loan", "borrower", "préstamos"),
     ("informacion.InfoPost", "author", "publicaciones de interés"),
+    ("directorio.Contact", "added_by", "contactos del directorio"),
+    ("directorio.Recommendation", "user", "recomendaciones del directorio"),
     ("users.Notification", "related_user", "avisos al equipo"),
 ]
 # Se tratan aparte porque hay que combinarlos.
@@ -67,7 +69,7 @@ HISTORY = {
     ("events.EventMemory", "reviewed_by"), ("tesoreria.Movement", "created_by"), ("tesoreria.Movement", "updated_by"),
     ("tesoreria.Movement", "voided_by"), ("tesoreria.BalanceConfirmation", "confirmed_by"), ("prestamos.Loan", "created_by"),
     ("prestamos.Loan", "voided_by"), ("prestamos.Payment", "submitted_by"), ("prestamos.Payment", "reviewed_by"),
-    ("informacion.InfoPost", "reviewed_by"), ("users.User", "merged_into"), ("users.UserMerge", "kept"), ("users.UserMerge", "removed"), ("users.UserMerge", "merged_by"),
+    ("informacion.InfoPost", "reviewed_by"), ("directorio.Contact", "reviewed_by"), ("users.User", "merged_into"), ("users.UserMerge", "kept"), ("users.UserMerge", "removed"), ("users.UserMerge", "merged_by"),
     ("users.DuplicateDismissal", "first"), ("users.DuplicateDismissal", "second"), ("users.DuplicateDismissal", "dismissed_by"),
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { blogService } from "~/services/blog.service";
+import { directorioAdminService } from "~/services/directorio.service";
 import { infoAdminService } from "~/services/informacion.service";
 import { userService } from "~/services/user.service";
 import { groupOfPath, isActivePath, visibleMenu } from "~/utils/adminMenu";
@@ -29,6 +30,7 @@ function count(path: string, load: () => Promise<number>) {
 if (authStore.hasModule("usuarios")) count("/admin/users", async () => (await userService.adminList({ needs_review: true, page_size: 1 })).data.count);
 if (authStore.hasModule("blog")) count("/admin/blog", async () => (await blogService.list({ status: "IN_REVIEW", page_size: 1 })).data.count);
 if (authStore.hasModule("informacion")) count("/admin/informacion", async () => (await infoAdminService.summary()).data.pending);
+if (authStore.hasModule("directorio")) count("/admin/directorio", async () => (await directorioAdminService.summary()).data.pending);
 
 const groupBadge = (links: { to: string }[]) => links.reduce((sum, link) => sum + (badges[link.to] ?? 0), 0);
 

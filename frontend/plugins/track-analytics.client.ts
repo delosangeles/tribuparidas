@@ -1,4 +1,5 @@
 import { analyticsService } from "~/services/analytics.service";
+import { cleanAnalyticsPath } from "~/utils/analyticsPath";
 
 // Vista de página con fines de analítica interna (solo la ve el Super Admin
 // en /admin/analytics). session_id vive en sessionStorage: identifica una
@@ -28,7 +29,7 @@ export default defineNuxtPlugin(() => {
     try {
       // Falla silenciosa: nunca debe interrumpir la navegación de la usuaria.
       // Los enlaces privados (?token=…) no se mandan a la analítica.
-      analyticsService.track(path.replace(/([?&])token=[^&#]*&?/, "$1").replace(/[?&]$/, ""), sessionId).catch(() => {});
+      analyticsService.track(cleanAnalyticsPath(path), sessionId).catch(() => {});
     } catch {
       // ignore
     }

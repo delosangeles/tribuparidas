@@ -194,3 +194,17 @@ def test_unapproved_user_can_read_site_settings():
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
     assert client.get("/api/site-settings/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_analytics_never_stores_what_people_search_in_private_sections():
+    api = APIClient()
+    for sent, stored in [
+        ("/directorio?q=juan+perez&category=domicilios", "/directorio"),
+        ("/directorio?q=3001112233", "/directorio"),
+        ("/informacion?q=apartamento", "/informacion"),
+        ("/informacion/12", "/informacion/12"),
+        ("/blog?category=lecturas", "/blog?category=lecturas"),
+    ]:
+        assert api.post("/api/analytics/pageview/", {"session_id": "s1", "path": sent}, format="json").status_code == 201
+        assert PageView.objects.order_by("-id").first().path == stored

@@ -95,6 +95,15 @@ const lastPagesItems = computed(() => (data.value?.last_pages || []).map((p) => 
           </div>
         </div>
       </div>
+
+      <section class="mt-10">
+        <h2 class="text-xl font-bold text-ink">Estadísticas por módulo</h2>
+        <p class="mt-1 max-w-2xl text-sm text-muted">
+          Visitas de cada módulo, lo que hacen las usuarias dentro de él y los despliegues del mes. Cambia de mes con las flechas. Estos mismos números
+          quedan guardados en el reporte mensual.
+        </p>
+        <ModuleStatsLive navigable class="mt-4" />
+      </section>
     </template>
   </div>
 </template>

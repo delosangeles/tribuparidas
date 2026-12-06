@@ -40,4 +40,10 @@ ssh -i "$SSH_KEY" "$SERVER" "
 "
 
 rm /tmp/tribuparidas-frontend.tar.gz
+
+echo "==> Registrando el despliegue (control de los reportes mensuales)..."
+COMMIT=$(git rev-parse --short HEAD)
+# El resumen es el último cambio que no sea solo de historial; viaja por la entrada estándar para no pelear con comillas.
+git log --pretty=%s -n 20 | grep -v '^Historial' | head -1 | tr -d '\r\n'   | ssh -i "$SSH_KEY" "$SERVER" "cd /opt/tribuparidas/repo/backend && sudo -u tribuparidas bash -c 'set -a; source .env; set +a; venv/bin/python manage.py registrar_despliegue --parte frontend --commit $COMMIT --resumen -'"   || echo "Aviso: no se pudo registrar el despliegue."
+
 echo "==> Listo: https://tribuparidas.com/"

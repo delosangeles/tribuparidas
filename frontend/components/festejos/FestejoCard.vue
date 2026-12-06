@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Festejo } from "~/types";
 import { shareFestejoCard } from "~/utils/festejoCard";
+import { trackUsage } from "~/utils/usage";
 
 const props = defineProps<{ festejo: Festejo; admin?: boolean; compact?: boolean }>();
 defineEmits<{ approve: [Festejo]; edit: [Festejo]; remove: [Festejo] }>();
@@ -29,6 +30,7 @@ async function share() {
   shareMessage.value = "";
   try {
     const result = await shareFestejoCard(props.festejo, window.location.origin + useAssetUrl("logo-mark.png"));
+    if (result !== "cancelled") trackUsage("festejos", "share", props.festejo.id);
     if (result === "downloaded") shareMessage.value = "Imagen descargada: ya puedes enviarla 💛";
   } catch {
     shareMessage.value = "No se pudo crear la imagen. Intenta de nuevo.";

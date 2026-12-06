@@ -7,6 +7,7 @@ const MODULE_ROUTES: [AdminModule, string][] = [
   ["alimentacion", "/admin/alimentacion"],
   ["eventos", "/admin/eventos"],
   ["informacion", "/admin/informacion"],
+  ["directorio", "/admin/directorio"],
 ];
 
 export default defineNuxtRouteMiddleware(async (to) => {

@@ -34,7 +34,15 @@ class PageViewCreateSerializer(serializers.ModelSerializer):
         return strip_private_params(value)
 
 
+# Páginas donde lo que hay después del «?» es lo que la persona busca (nombres, teléfonos…):
+# se cuenta la visita a la página, nunca la búsqueda.
+PATHS_WITHOUT_QUERY = ("/directorio", "/informacion")
+
+
 def strip_private_params(path):
+    base = path.split("?", 1)[0].split("#", 1)[0]
+    if any(base == prefix or base.startswith(f"{prefix}/") for prefix in PATHS_WITHOUT_QUERY):
+        return base
     path = re.sub(r"([?&])token=[^&#]*&?", r"\1", path)
     return path.rstrip("?&")
 

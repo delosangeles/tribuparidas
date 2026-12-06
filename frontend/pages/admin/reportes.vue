@@ -102,6 +102,13 @@ async function copyReport() {
             <MiniBars v-if="chartFor(s.title)" v-bind="chartFor(s.title)!" />
           </div>
         </section>
+
+        <!-- Los reportes de antes de diciembre de 2026 no guardaron los módulos: se muestran con los datos de hoy. -->
+        <section v-if="!report.data.modules" class="mt-8 border-t border-line pt-5">
+          <h3 class="text-sm font-semibold uppercase tracking-wide text-gold-dark">Estadísticas por módulo y despliegues</h3>
+          <p class="mt-1 text-xs text-muted">Este reporte se guardó antes de que existieran. Se calculan ahora con los datos de ese mes.</p>
+          <ModuleStatsLive :key="report.id" :year="report.year" :month="report.month" class="mt-4" />
+        </section>
       </article>
     </div>
   </div>

@@ -3,6 +3,8 @@ export * from "./tesoreria";
 export * from "./prestamos";
 export * from "./duplicates";
 export * from "./informacion";
+export * from "./directorio";
+export * from "./moduleStats";
 export * from "./portal";
 import type { PublicBenefit } from "./portal";
 
@@ -62,7 +64,7 @@ export interface ModuleAccessInfo {
   events?: number[] | null;
 }
 
-export type AdminModule = "usuarios" | "blog" | "festejos" | "alimentacion" | "eventos" | "informacion";
+export type AdminModule = "usuarios" | "blog" | "festejos" | "alimentacion" | "eventos" | "informacion" | "directorio";
 export type AdminAction = "add" | "approve" | "edit" | "delete";
 
 export type RegistrationStatus = "registered" | "pending_registration";
@@ -490,6 +492,9 @@ export interface MonthlyReportData {
   by_hour: { hour: number; count: number }[];
   top_pages: { path: string; count: number }[];
   sections: { title: string; text: string }[];
+  /** Desde diciembre de 2026; los reportes anteriores no lo traen. */
+  modules?: import("./moduleStats").ModuleBlock[];
+  deployments?: import("./moduleStats").DeploymentItem[];
 }
 
 /** Reporte mensual ya generado (uno por mes, no se recalcula). */

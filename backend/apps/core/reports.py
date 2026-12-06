@@ -84,6 +84,8 @@ def monthly_report(year: int, month: int) -> dict:
 
     top_pages = list(views.values("path").annotate(count=Count("id")).order_by("-count")[:8])
 
+    from .module_stats import deployments, module_stats
+
     prev_year, prev_month = (year - 1, 12) if month == 1 else (year, month - 1)
     previous = _totals(prev_year, prev_month)
     previous.pop("_qs")
@@ -101,6 +103,8 @@ def monthly_report(year: int, month: int) -> dict:
         "days": days,
         "by_hour": by_hour,
         "top_pages": top_pages,
+        "modules": module_stats(year, month),
+        "deployments": deployments(year, month),
     }
 
 
@@ -175,6 +179,10 @@ def build_sections(report: dict) -> list[dict]:
     if report["top_pages"]:
         lines = "; ".join(f"{x['path']} ({x['count']})" for x in report["top_pages"][:5])
         sections.append({"title": "Lo más visto", "text": f"Las páginas más vistas fueron: {lines}."})
+    from .module_stats import deployment_section, module_sections
+
+    sections += module_sections(report.get("modules", []))
+    sections.append(deployment_section(report.get("deployments", []), month_name))
     return sections
 
 

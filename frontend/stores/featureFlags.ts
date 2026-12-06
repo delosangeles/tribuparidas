@@ -37,5 +37,7 @@ export const useFeatureFlagStore = defineStore("featureFlags", () => {
 
   const isInformacionLive = computed(() => isActive("informacion_module"));
 
-  return { flags, loaded, load, isActive, isEventsLive, isInformacionLive, isBlogLive, isFestejosLive, isPortalLive, isAlimentacionLive };
+  const isDirectorioLive = computed(() => isActive("directorio_module"));
+
+  return { flags, loaded, load, isActive, isEventsLive, isInformacionLive, isDirectorioLive, isBlogLive, isFestejosLive, isPortalLive, isAlimentacionLive };
 });

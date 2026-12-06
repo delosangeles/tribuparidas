@@ -6,7 +6,9 @@ from .views import (
     AnalyticsSummaryView,
     FeatureFlagViewSet,
     MonthlyReportViewSet,
+    ModuleStatsView,
     PageViewCreateView,
+    UsageEventCreateView,
     SiteSettingsView,
 )
 
@@ -18,6 +20,8 @@ admin_router.register("admin/reports/monthly", MonthlyReportViewSet, basename="a
 urlpatterns = [
     path("site-settings/", SiteSettingsView.as_view(), name="site-settings"),
     path("analytics/pageview/", PageViewCreateView.as_view(), name="analytics-pageview"),
+    path("analytics/event/", UsageEventCreateView.as_view(), name="analytics-event"),
     path("admin/analytics/summary/", AnalyticsSummaryView.as_view(), name="admin-analytics-summary"),
+    path("admin/analytics/modules/", ModuleStatsView.as_view(), name="admin-analytics-modules"),
     *admin_router.urls,
 ]

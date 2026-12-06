@@ -38,6 +38,7 @@ const adminHome = computed(() => {
   if (authStore.hasModule("eventos")) return "/admin/eventos";
   if (authStore.hasModule("alimentacion")) return "/admin/alimentacion";
   if (authStore.hasModule("informacion")) return "/admin/informacion";
+  if (authStore.hasModule("directorio")) return "/admin/directorio";
   return authStore.treasury ? "/admin/tesoreria" : "/admin/prestamos";
 });
 
@@ -53,6 +54,9 @@ const canSeeEvents = computed(() => featureFlagStore.isEventsLive || authStore.h
 
 // Información de interés: solo usuarias con sesión; se revela en el lanzamiento y antes solo la ve el equipo.
 const canSeeInfo = computed(() => authStore.isAuthenticated && (featureFlagStore.isInformacionLive || authStore.hasModule("informacion")));
+
+// Directorio de contactos: igual que información de interés.
+const canSeeDirectory = computed(() => authStore.isAuthenticated && (featureFlagStore.isDirectorioLive || authStore.hasModule("directorio")));
 
 const canSeeBlog = computed(() => featureFlagStore.isBlogLive || authStore.isAdmin);
 // Igual que el blog: los festejos se revelan en la fecha de lanzamiento, pero
@@ -97,6 +101,7 @@ async function handleLogout() {
         <NuxtLink v-if="canSeeEvents" to="/eventos" class="transition hover:text-gold" active-class="text-gold">Eventos</NuxtLink>
         <NuxtLink v-if="canSeeFestejos" to="/festejos" class="transition hover:text-gold" active-class="text-gold">Festejos</NuxtLink>
         <NuxtLink v-if="canSeeInfo" to="/informacion" class="transition hover:text-gold" active-class="text-gold">Información de interés</NuxtLink>
+        <NuxtLink v-if="canSeeDirectory" to="/directorio" class="transition hover:text-gold" active-class="text-gold">Directorio</NuxtLink>
         <NuxtLink v-if="alimentacionOpen" to="/alimentacion-complementaria" class="flex items-center gap-2 transition hover:text-gold" active-class="text-gold">
           Alimentación Complementaria
           <span v-if="!featureFlagStore.isAlimentacionLive" class="badge bg-gold-light text-gold-dark">Oculto al público</span>
@@ -246,6 +251,15 @@ async function handleLogout() {
         @click="mobileNavOpen = false"
       >
         Información de interés
+      </NuxtLink>
+      <NuxtLink
+        v-if="canSeeDirectory"
+        to="/directorio"
+        class="rounded-xl2 px-3 py-2.5 transition hover:bg-gold-light hover:text-gold"
+        active-class="!bg-gold-light !text-gold"
+        @click="mobileNavOpen = false"
+      >
+        Directorio de contactos
       </NuxtLink>
       <NuxtLink
         v-if="alimentacionOpen"

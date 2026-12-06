@@ -2,6 +2,7 @@
 import { infoService } from "~/services/informacion.service";
 import type { InfoCategory, InfoPost } from "~/types";
 import { INFO_STATUS, expiryLabel, infoWhatsappUrl, safeLink } from "~/utils/informacion";
+import { trackUsage } from "~/utils/usage";
 
 definePageMeta({ middleware: "informacion" });
 
@@ -110,8 +111,8 @@ async function remove() {
         <p class="font-semibold text-ink">Contacto</p>
         <p v-if="post.contact_name" class="text-sm text-ink">{{ post.contact_name }}<template v-if="post.contact_whatsapp"> · {{ post.contact_whatsapp }}</template></p>
         <div class="flex flex-wrap gap-2">
-          <a v-if="whatsapp" :href="whatsapp" target="_blank" rel="noopener noreferrer" class="btn-primary"><AppIcon name="whatsapp" :size="16" /> Escribir por WhatsApp</a>
-          <a v-if="link" :href="link" target="_blank" rel="noopener noreferrer nofollow" class="btn-outline"><AppIcon name="globe" :size="16" /> Abrir enlace</a>
+          <a v-if="whatsapp" :href="whatsapp" target="_blank" rel="noopener noreferrer" class="btn-primary" @click="trackUsage('informacion', 'whatsapp', post.id)"><AppIcon name="whatsapp" :size="16" /> Escribir por WhatsApp</a>
+          <a v-if="link" :href="link" target="_blank" rel="noopener noreferrer nofollow" class="btn-outline" @click="trackUsage('informacion', 'link', post.id)"><AppIcon name="globe" :size="16" /> Abrir enlace</a>
         </div>
       </div>
 

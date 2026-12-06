@@ -1,11 +1,12 @@
 from collections import Counter
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.db.models import Count
 from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
-from rest_framework import generics, permissions, viewsets
+from rest_framework import generics, permissions, status, viewsets
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.validators import validate_phone_with_country_code
@@ -18,9 +19,11 @@ from .models import (
     MonthlyReport,
     PageView,
     SiteSetting,
+    UsageEvent,
     get_site_settings,
     log_activity,
 )
+from .module_stats import deployments, module_stats
 from .permissions import IsSuperAdmin
 from .reports import ANALYTICS_EXCLUDED_PATHS, ensure_previous_month_report
 from .serializers import ActivityLogSerializer, FeatureFlagSerializer, MonthlyReportSerializer, PageViewCreateSerializer
@@ -138,6 +141,50 @@ class AnalyticsSummaryView(APIView):
                 "last_pages": last_pages,
             }
         )
+
+
+# Qué se puede anotar desde la página: solo estas acciones de estos módulos.
+USAGE_ACTIONS = {
+    "directorio": {"whatsapp", "call", "share", "copy"},
+    "festejos": {"share"},
+    "informacion": {"whatsapp", "link"},
+}
+
+
+class UsageEventThrottle(UserRateThrottle):
+    scope = "usage_event"
+
+
+class UsageEventCreateView(APIView):
+    """POST /api/analytics/event/ {module, action, object_id?} — anota algo que hizo una usuaria en un
+    módulo (tocar «WhatsApp», compartir un festejo…). No guarda quién fue."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UsageEventThrottle]
+
+    def post(self, request):
+        module, action = request.data.get("module"), request.data.get("action")
+        if action not in USAGE_ACTIONS.get(module, ()):
+            return Response({"detail": "Acción no válida."}, status=status.HTTP_400_BAD_REQUEST)
+        object_id = request.data.get("object_id")
+        UsageEvent.objects.create(module=module, action=action, object_id=object_id if isinstance(object_id, int) and object_id > 0 else None)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ModuleStatsView(APIView):
+    """GET /api/admin/analytics/modules/?year=&month= — solo Super Admin: estadísticas por módulo del mes
+    (por defecto el mes en curso) y los despliegues de ese mes."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request):
+        today = timezone.localdate()
+        try:
+            year, month = int(request.query_params.get("year", today.year)), int(request.query_params.get("month", today.month))
+            date(year, month, 1)
+        except (TypeError, ValueError):
+            return Response({"detail": "Mes no válido."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"year": year, "month": month, "modules": module_stats(year, month), "deployments": deployments(year, month)})
 
 
 class FeatureFlagViewSet(viewsets.ModelViewSet):

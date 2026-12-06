@@ -1,4 +1,4 @@
-import type { AnalyticsSummary, MonthlyReport } from "~/types";
+import type { AnalyticsSummary, ModuleStatsResponse, MonthlyReport } from "~/types";
 
 export const analyticsService = {
   track(path: string, sessionId: string) {
@@ -6,6 +6,9 @@ export const analyticsService = {
   },
   monthlyReports() {
     return useApi().get<MonthlyReport[]>("/admin/reports/monthly/");
+  },
+  modules(year: number, month: number) {
+    return useApi().get<ModuleStatsResponse>("/admin/analytics/modules/", { params: { year, month } });
   },
   summary() {
     return useApi().get<AnalyticsSummary>("/admin/analytics/summary/");
