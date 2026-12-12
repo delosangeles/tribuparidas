@@ -1,3 +1,4 @@
+from datetime import timedelta
 import datetime
 import io
 
@@ -29,6 +30,7 @@ def set_flag(live):
 def launched(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     cache.clear()
+    settings.MODULES_PUBLIC_UNTIL = None
     set_flag(True)
 
 
@@ -193,3 +195,24 @@ def test_categories_are_managed_by_the_team():
     assert staff.patch(f"{ADMIN}/categories/{created.json()['id']}/", {"is_active": False}, format="json").status_code == 200
     assert client(make_user("lee@x.com")).get(f"{API}/categories/").json()[-1]["slug"] != "salud-y-bienestar"
     assert submit(client(make_user("ana@x.com")), category=created.json()["id"]).status_code == 400
+
+
+# ---------------------------------------------------------------- Apertura temporal sin sesión
+
+
+def test_public_window_allows_reading_only(settings):
+    settings.MODULES_PUBLIC_UNTIL = (timezone.now() + timedelta(days=1)).isoformat()
+    guest = APIClient()
+    assert guest.get(f"{API}/posts/").status_code == 200
+    assert client(make_user("pendiente@x.com", is_approved=False)).get(f"{API}/posts/").status_code == 200
+    assert client(make_user("tienda@x.com", account_type="portal")).get(f"{API}/posts/").status_code == 200
+    assert guest.get(f"{API}/posts/mine/").status_code == 401
+    assert guest.post(f"{API}/posts/", {}, format="json").status_code == 401
+    flag = [f for f in guest.get("/api/feature-flags/").data["results"] if f["key"] == "informacion_module"][0]
+    assert flag["is_public"] is True
+
+
+def test_public_window_closes_by_itself(settings):
+    settings.MODULES_PUBLIC_UNTIL = (timezone.now() - timedelta(minutes=1)).isoformat()
+    assert APIClient().get(f"{API}/posts/").status_code == 401
+    assert client(make_user("pendiente@x.com", is_approved=False)).get(f"{API}/posts/").status_code == 403

@@ -56,7 +56,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_is_mine(self, obj):
         user = self.context["request"].user
-        return obj.author_id == user.id
+        return user.is_authenticated and obj.author_id == user.id
 
     def get_is_expired(self, obj):
         return bool(obj.expires_on and obj.expires_on < timezone.localdate())

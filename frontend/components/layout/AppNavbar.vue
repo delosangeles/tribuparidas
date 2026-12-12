@@ -53,10 +53,14 @@ const alimentacionOpen = computed(() => featureFlagStore.isAlimentacionLive || a
 const canSeeEvents = computed(() => featureFlagStore.isEventsLive || authStore.hasModule("eventos"));
 
 // Información de interés: solo usuarias con sesión; se revela en el lanzamiento y antes solo la ve el equipo.
-const canSeeInfo = computed(() => authStore.isAuthenticated && (featureFlagStore.isInformacionLive || authStore.hasModule("informacion")));
+const canSeeInfo = computed(
+  () => featureFlagStore.isInformacionPublic || (authStore.isAuthenticated && (featureFlagStore.isInformacionLive || authStore.hasModule("informacion")))
+);
 
 // Directorio de contactos: igual que información de interés.
-const canSeeDirectory = computed(() => authStore.isAuthenticated && (featureFlagStore.isDirectorioLive || authStore.hasModule("directorio")));
+const canSeeDirectory = computed(
+  () => featureFlagStore.isDirectorioPublic || (authStore.isAuthenticated && (featureFlagStore.isDirectorioLive || authStore.hasModule("directorio")))
+);
 
 const canSeeBlog = computed(() => featureFlagStore.isBlogLive || authStore.isAdmin);
 // Igual que el blog: los festejos se revelan en la fecha de lanzamiento, pero

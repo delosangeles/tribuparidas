@@ -122,6 +122,10 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Hasta esta fecha, Información de interés y el Directorio de contactos se pueden LEER sin sesión
+# (apps/core/public_window.py). Después vuelven a ser solo para usuarias aprobadas. Vacío = siempre privados.
+MODULES_PUBLIC_UNTIL = env("MODULES_PUBLIC_UNTIL", "2026-12-14T00:00:00-05:00")
+
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 

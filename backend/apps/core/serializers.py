@@ -3,6 +3,7 @@ import re
 from rest_framework import serializers
 
 from .models import ActivityLog, FeatureFlag, PageView, MonthlyReport
+from .public_window import PUBLIC_WINDOW_FLAGS, public_window_open
 
 
 class ActivityLogSerializer(serializers.ModelSerializer):
@@ -49,6 +50,10 @@ def strip_private_params(path):
 
 class FeatureFlagSerializer(serializers.ModelSerializer):
     is_active = serializers.BooleanField(read_only=True)
+    is_public = serializers.SerializerMethodField()
+
+    def get_is_public(self, flag):
+        return flag.key in PUBLIC_WINDOW_FLAGS and flag.is_active and public_window_open()
 
     class Meta:
         model = FeatureFlag
@@ -58,6 +63,7 @@ class FeatureFlagSerializer(serializers.ModelSerializer):
             "activate_at",
             "is_forced_active",
             "is_active",
+            "is_public",
             "updated_at",
         ]
         read_only_fields = ["key", "label", "is_active", "updated_at"]

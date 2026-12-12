@@ -48,7 +48,8 @@ class ContactSerializer(serializers.ModelSerializer):
         return public_author(obj.added_by)
 
     def get_is_mine(self, obj):
-        return obj.added_by_id == self.context["request"].user.id
+        user = self.context["request"].user
+        return user.is_authenticated and obj.added_by_id == user.id
 
     def validate_name(self, value):
         value = " ".join(value.split())

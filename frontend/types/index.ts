@@ -131,6 +131,8 @@ export interface FeatureFlag {
   activate_at: string | null;
   is_forced_active: boolean;
   is_active: boolean;
+  /** Apertura temporal: se puede leer sin sesión. */
+  is_public?: boolean;
   updated_at: string;
 }
 

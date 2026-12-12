@@ -491,3 +491,8 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - Cambia solo la dirección pública (antes `/directorio`). `/admin/directorio`, la API, el flag `directorio_module` y el módulo de madrina siguen igual.
 - Archivos: `pages/directorio-contactos/`, enlaces del menú y del panel, `utils/routePath.ts`, `utils/analyticsPath.ts`, `apps/core/serializers.py` y `module_stats.py` (con sus tests).
 - **Desplegado 2026-12-12.** En el servidor se quitó de nginx `rewrite ^/directorio/?(.*)$ /$1 permanent;` (atrapaba toda ruta que empieza por `/directorio`; copia en `/root/nginx-tribuparidas-20261212-1305.bak`). Los enlaces viejos `/directorio/...` del antiguo base path ya no redirigen a la raíz.
+
+### Información de interés y Directorio: lectura pública hasta el 14 de diciembre de 2026
+- Hasta `MODULES_PUBLIC_UNTIL` (por defecto `2026-12-14T00:00:00-05:00`) cualquiera puede **leer** `/informacion` y `/directorio-contactos` sin sesión (también cuentas sin aprobar o solo portal). Publicar, agregar, recomendar y «lo mío» siguen pidiendo sesión. Desde esa fecha vuelven solas a ser de usuarias aprobadas, sin desplegar.
+- Backend: `apps/core/public_window.py`, `is_public` en `/api/feature-flags/`, `portal/authentication.py`. Frontend: `utils/routePath.ts`, `middleware/auth.global.ts`, `composables/useCanContribute.ts`, menú y las dos páginas (con `noindex`).
+- Se activaron en producción `directorio_module` e `informacion_module` (siguen activos después del 14, ya en privado).

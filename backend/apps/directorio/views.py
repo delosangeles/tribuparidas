@@ -7,7 +7,7 @@
 import re
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q, Value
 from django.utils import timezone
 from rest_framework import mixins, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 
 from apps.alimentacion.text import normalize_text
 from apps.core.models import log_activity
+from apps.core.public_window import MemberOrPublicRead
 
 from .models import Contact, ContactCategory, Recommendation, SearchMiss
 from .phone import normalize_phone
@@ -35,7 +36,7 @@ class ContactThrottle(UserRateThrottle):
 def annotated(queryset, user):
     return queryset.select_related("category", "added_by").annotate(
         recommendations_count=Count("recommendations", distinct=True),
-        recommended_by_me=Exists(Recommendation.objects.filter(contact=OuterRef("pk"), user=user)),
+        recommended_by_me=Exists(Recommendation.objects.filter(contact=OuterRef("pk"), user=user)) if user.is_authenticated else Value(False),
     )
 
 
@@ -62,7 +63,7 @@ def published(queryset):
 class FacetsView(APIView):
     """Categorías (con cuántos contactos tiene cada una para la búsqueda actual) y ciudades."""
 
-    permission_classes = [permissions.IsAuthenticated, DirectorioModuleLive]
+    permission_classes = [MemberOrPublicRead, DirectorioModuleLive]
 
     def get(self, request):
         base = published(Contact.objects.all())
@@ -85,7 +86,7 @@ class FacetsView(APIView):
 
 
 class ContactViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
-    permission_classes = [permissions.IsAuthenticated, DirectorioModuleLive]
+    permission_classes = [MemberOrPublicRead, DirectorioModuleLive]
     serializer_class = ContactSerializer
     filter_backends = []
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
@@ -103,6 +104,8 @@ class ContactViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
             return queryset.filter(added_by=user).order_by("-created_at")
         if self.action in ("update", "partial_update", "destroy"):
             return queryset.filter(added_by=user)
+        if not user.is_authenticated:
+            return published(queryset)
         return queryset.filter(Q(status=Contact.Status.PUBLISHED) | Q(added_by=user))
 
     def list(self, request, *args, **kwargs):

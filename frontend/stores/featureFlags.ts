@@ -39,5 +39,10 @@ export const useFeatureFlagStore = defineStore("featureFlags", () => {
 
   const isDirectorioLive = computed(() => isActive("directorio_module"));
 
-  return { flags, loaded, load, isActive, isEventsLive, isInformacionLive, isDirectorioLive, isBlogLive, isFestejosLive, isPortalLive, isAlimentacionLive };
+  /** Apertura temporal: mientras sea verdadero, el módulo se puede leer sin sesión. */
+  const isInformacionPublic = computed(() => Boolean(flags.value.informacion_module?.is_public));
+
+  const isDirectorioPublic = computed(() => Boolean(flags.value.directorio_module?.is_public));
+
+  return { flags, loaded, load, isActive, isInformacionPublic, isDirectorioPublic, isEventsLive, isInformacionLive, isDirectorioLive, isBlogLive, isFestejosLive, isPortalLive, isAlimentacionLive };
 });

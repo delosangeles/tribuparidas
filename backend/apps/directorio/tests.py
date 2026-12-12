@@ -1,3 +1,5 @@
+from django.utils import timezone
+from datetime import timedelta
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -20,8 +22,9 @@ def set_flag(live):
 
 
 @pytest.fixture(autouse=True)
-def launched():
+def launched(settings):
     cache.clear()
+    settings.MODULES_PUBLIC_UNTIL = None
     set_flag(True)
 
 
@@ -251,3 +254,24 @@ def test_categories_are_managed_and_renaming_keeps_search_working():
     assert staff.delete(f"{ADMIN}/categories/{made.json()['id']}/").status_code == 400
     staff.patch(f"{ADMIN}/categories/{made.json()['id']}/", {"is_active": False}, format="json")
     assert add(client(make_user("ana@x.com")), category=made.json()["id"], phone="300 777 8888").status_code == 400
+
+
+# ---------------------------------------------------------------- Apertura temporal sin sesión
+
+
+def test_public_window_allows_reading_only(settings):
+    settings.MODULES_PUBLIC_UNTIL = (timezone.now() + timedelta(days=1)).isoformat()
+    guest = APIClient()
+    assert guest.get(f"{API}/contacts/").status_code == 200
+    assert client(make_user("pendiente@x.com", is_approved=False)).get(f"{API}/contacts/").status_code == 200
+    assert client(make_user("tienda@x.com", account_type="portal")).get(f"{API}/contacts/").status_code == 200
+    assert guest.get(f"{API}/contacts/mine/").status_code == 401
+    assert guest.post(f"{API}/contacts/", {}, format="json").status_code == 401
+    flag = [f for f in guest.get("/api/feature-flags/").data["results"] if f["key"] == "directorio_module"][0]
+    assert flag["is_public"] is True
+
+
+def test_public_window_closes_by_itself(settings):
+    settings.MODULES_PUBLIC_UNTIL = (timezone.now() - timedelta(minutes=1)).isoformat()
+    assert APIClient().get(f"{API}/contacts/").status_code == 401
+    assert client(make_user("pendiente@x.com", is_approved=False)).get(f"{API}/contacts/").status_code == 403

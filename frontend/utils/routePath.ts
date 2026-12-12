@@ -10,8 +10,18 @@ const PRIVATE_PREFIXES = ["/dashboard", "/admin", "/festejos", "/informacion", "
 // El registro de emprendedoras del portal es público (crea la cuenta y su emprendimiento en espera).
 const PUBLIC_EXCEPTIONS = ["/portal/registro"];
 
+const under = (clean: string, prefix: string) => clean === prefix || clean.startsWith(`${prefix}/`);
+
+/** Módulos con apertura temporal sin sesión: prefijo de ruta → clave de su FeatureFlag. */
+export const TEMPORARY_PUBLIC: Record<string, string> = { "/informacion": "informacion_module", "/directorio-contactos": "directorio_module" };
+
+export function temporaryPublicFlag(path: string): string | undefined {
+  const clean = normalizePath(path);
+  return Object.entries(TEMPORARY_PUBLIC).find(([prefix]) => under(clean, prefix))?.[1];
+}
+
 export function isPrivatePath(path: string): boolean {
   const clean = normalizePath(path);
   if (PUBLIC_EXCEPTIONS.includes(clean)) return false;
-  return PRIVATE_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(`${prefix}/`));
+  return PRIVATE_PREFIXES.some((prefix) => under(clean, prefix));
 }

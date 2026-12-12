@@ -12,6 +12,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
+from apps.core.public_window import MemberOrPublicRead
 from apps.core.models import log_activity
 
 from .models import InfoCategory, InfoPost
@@ -46,7 +47,7 @@ def search(queryset, params):
 class CategoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """Categorías con cuántas publicaciones vigentes tiene cada una."""
 
-    permission_classes = [permissions.IsAuthenticated, InformacionModuleLive]
+    permission_classes = [MemberOrPublicRead, InformacionModuleLive]
     serializer_class = CategorySerializer
     pagination_class = None
     filter_backends = []
@@ -58,7 +59,7 @@ class CategoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 
 class PostViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
-    permission_classes = [permissions.IsAuthenticated, InformacionModuleLive]
+    permission_classes = [MemberOrPublicRead, InformacionModuleLive]
     serializer_class = PostSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filter_backends = []
@@ -75,6 +76,8 @@ class PostViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Creat
         if self.action == "mine":
             return queryset.filter(author=user)
         # Detalle: lo publicado y vigente, y siempre lo propio.
+        if not user.is_authenticated:
+            return visible_now(queryset)
         return queryset.filter(Q(pk__in=visible_now(InfoPost.objects.all()).values("pk")) | Q(author=user))
 
     def get_object(self):

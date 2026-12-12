@@ -7,6 +7,8 @@ definePageMeta({ middleware: "directorio" });
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+const { canContribute, askToJoin } = useCanContribute();
+useHead({ meta: [{ name: "robots", content: "noindex" }] });
 
 const SIZES = [12, 24, 48];
 const ORDERS: Record<NonNullable<DirectorySearch["orden"]>, string> = { recomendados: "Más recomendados", nombre: "Nombre (A–Z)", reciente: "Más recientes" };
@@ -117,6 +119,7 @@ function clearFilters() {
 }
 
 async function recommend(contact: DirectoryContact) {
+  if (!canContribute.value) return askToJoin();
   busyId.value = contact.id;
   try {
     Object.assign(contact, (await directorioService.recommend(contact.id, !contact.recommended_by_me)).data);
@@ -162,7 +165,7 @@ async function remove(contact: DirectoryContact) {
         <h1 class="text-2xl font-bold text-ink">Directorio de contactos</h1>
         <p class="mt-1 text-sm text-muted">¿Conoces a alguien que haga domicilios, alquile sillas y mesas o tenga motocarro? Búscalo aquí o comparte tu contacto con la tribu.</p>
       </div>
-      <button v-if="!form" class="btn-primary" @click="form = 'new'; formError = ''; message = ''"><AppIcon name="plus" :size="16" /> Agregar contacto</button>
+      <button v-if="!form" class="btn-primary" @click="canContribute ? ((form = 'new'), (formError = ''), (message = '')) : askToJoin()"><AppIcon name="plus" :size="16" /> Agregar contacto</button>
     </div>
 
     <p v-if="message" class="mt-4 rounded-xl2 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status">{{ message }}</p>
@@ -182,7 +185,7 @@ async function remove(contact: DirectoryContact) {
     />
 
     <template v-else>
-      <div class="mt-5 flex gap-2">
+      <div v-if="canContribute" class="mt-5 flex gap-2">
         <button class="btn-outline" :class="view === 'all' && '!border-gold !text-gold'" @click="view = 'all'">Directorio</button>
         <button class="btn-outline" :class="view === 'mine' && '!border-gold !text-gold'" @click="view = 'mine'">Mis contactos</button>
       </div>

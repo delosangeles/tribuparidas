@@ -5,6 +5,8 @@ import type { InfoCategory, InfoPost } from "~/types";
 definePageMeta({ middleware: "informacion" });
 
 const authStore = useAuthStore();
+const { canContribute, askToJoin } = useCanContribute();
+useHead({ meta: [{ name: "robots", content: "noindex" }] });
 const view = ref<"all" | "mine">("all");
 const category = ref("");
 const search = ref("");
@@ -88,7 +90,7 @@ async function create(data: FormData) {
         <h1 class="text-2xl font-bold text-ink">Información de interés</h1>
         <p class="mt-1 text-sm text-muted">Ofertas de trabajo, alquileres, colegios, programas para los peques y más, compartido por la tribu.</p>
       </div>
-      <button v-if="!showForm" class="btn-primary" @click="showForm = true; message = ''"><AppIcon name="plus" :size="16" /> Publicar</button>
+      <button v-if="!showForm" class="btn-primary" @click="canContribute ? ((showForm = true), (message = '')) : askToJoin()"><AppIcon name="plus" :size="16" /> Publicar</button>
     </div>
 
     <p v-if="message" class="mt-4 rounded-xl2 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status">{{ message }}</p>
@@ -107,7 +109,7 @@ async function create(data: FormData) {
     />
 
     <template v-else>
-      <div class="mt-5 flex gap-2">
+      <div v-if="canContribute" class="mt-5 flex gap-2">
         <button class="btn-outline" :class="view === 'all' && '!border-gold !text-gold'" @click="view = 'all'">Todas</button>
         <button class="btn-outline" :class="view === 'mine' && '!border-gold !text-gold'" @click="view = 'mine'">Mis publicaciones</button>
       </div>

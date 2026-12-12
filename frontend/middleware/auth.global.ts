@@ -25,6 +25,16 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return needsApproval(authStore) ? undefined : navigateTo("/");
   }
 
+  const windowFlag = temporaryPublicFlag(path);
+  if (windowFlag) {
+    const flags = useFeatureFlagStore();
+    if (!flags.loaded) await flags.load();
+    if (flags.flags[windowFlag]?.is_public) {
+      if (authStore.isAuthenticated && !authStore.user) await authStore.fetchMe();
+      return; // apertura temporal: la lee cualquiera
+    }
+  }
+
   if (!isPrivatePath(path)) {
     if (authStore.isAuthenticated && !authStore.user) await authStore.fetchMe();
     // El formulario de un evento está abierto a cualquiera, incluso a cuentas sin aprobar.
