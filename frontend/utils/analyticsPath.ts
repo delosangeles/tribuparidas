@@ -1,6 +1,6 @@
 // Páginas donde lo que sigue al «?» es lo que la persona busca (nombres, teléfonos…):
 // a la analítica va solo la página, nunca la búsqueda. El servidor repite la regla.
-const PATHS_WITHOUT_QUERY = ["/directorio", "/informacion"];
+const PATHS_WITHOUT_QUERY = ["/directorio-contactos", "/informacion"];
 
 export function cleanAnalyticsPath(path: string): string {
   const base = path.split(/[?#]/)[0];

@@ -3,8 +3,8 @@ import { cleanAnalyticsPath } from "../../utils/analyticsPath";
 
 describe("ruta que va a la analítica", () => {
   it("no guarda lo que se busca en el directorio ni en información de interés", () => {
-    expect(cleanAnalyticsPath("/directorio?q=juan+perez&category=domicilios")).toBe("/directorio");
-    expect(cleanAnalyticsPath("/directorio/?q=3001112233")).toBe("/directorio/");
+    expect(cleanAnalyticsPath("/directorio-contactos?q=juan+perez&category=domicilios")).toBe("/directorio-contactos");
+    expect(cleanAnalyticsPath("/directorio-contactos/?q=3001112233")).toBe("/directorio-contactos/");
     expect(cleanAnalyticsPath("/informacion?q=apartamento&page=2")).toBe("/informacion");
     expect(cleanAnalyticsPath("/informacion/12")).toBe("/informacion/12");
   });

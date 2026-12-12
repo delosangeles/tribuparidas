@@ -186,7 +186,7 @@ async function removeCategory(c: ContactCategory) {
         <h1 class="text-2xl font-bold text-ink">Directorio de contactos</h1>
         <p class="mt-1 text-sm text-muted">
           Domiciliarios, alquiler de sillas y mesas, motocarros y más. Las usuarias envían contactos y tú los apruebas; los verán en
-          <NuxtLink to="/directorio" class="text-gold underline">el directorio</NuxtLink>.
+          <NuxtLink to="/directorio-contactos" class="text-gold underline">el directorio</NuxtLink>.
         </p>
       </div>
       <button v-if="can('add') && tab === 'contacts' && !form" class="btn-primary" @click="form = 'new'; formError = ''"><AppIcon name="plus" :size="16" /> Agregar contacto</button>

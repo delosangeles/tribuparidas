@@ -200,8 +200,8 @@ def test_unapproved_user_can_read_site_settings():
 def test_analytics_never_stores_what_people_search_in_private_sections():
     api = APIClient()
     for sent, stored in [
-        ("/directorio?q=juan+perez&category=domicilios", "/directorio"),
-        ("/directorio?q=3001112233", "/directorio"),
+        ("/directorio-contactos?q=juan+perez&category=domicilios", "/directorio-contactos"),
+        ("/directorio-contactos?q=3001112233", "/directorio-contactos"),
         ("/informacion?q=apartamento", "/informacion"),
         ("/informacion/12", "/informacion/12"),
         ("/blog?category=lecturas", "/blog?category=lecturas"),

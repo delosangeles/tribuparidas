@@ -486,3 +486,8 @@ Cambio de diseño pedido: quien entra directo a `/portal/registro` ya no queda e
 - **Contraseñas:** componente `ui/PasswordInput.vue` con botón para mostrarla (login, registro, portal y cambio de contraseña).
 - **Pendiente:** desplegar (respaldo + `migrate` events 0004–0006).
 - **Desplegado 2026-12-04 ~12:38 UTC** (`752ddd7`, backend y frontend); migraciones events 0004–0006. Respaldos: `/root/backup-pre-recuerdos-20261204-1238.sql` y `/root/backup-frontend-pre-recuerdos-20261204-1238.tar.gz`. `events_module` ya estaba **activado** (desde 2026-12-03 22:09 hora Colombia), así que Recuerdos y los formularios quedaron visibles. Sin enlaces con token en la analítica tras la limpieza.
+
+### Directorio de contactos: la página pasa a `/directorio-contactos`
+- Cambia solo la dirección pública (antes `/directorio`). `/admin/directorio`, la API, el flag `directorio_module` y el módulo de madrina siguen igual.
+- Archivos: `pages/directorio-contactos/`, enlaces del menú y del panel, `utils/routePath.ts`, `utils/analyticsPath.ts`, `apps/core/serializers.py` y `module_stats.py` (con sus tests).
+- **Desplegado 2026-12-12.** En el servidor se quitó de nginx `rewrite ^/directorio/?(.*)$ /$1 permanent;` (atrapaba toda ruta que empieza por `/directorio`; copia en `/root/nginx-tribuparidas-20261212-1305.bak`). Los enlaces viejos `/directorio/...` del antiguo base path ya no redirigen a la raíz.

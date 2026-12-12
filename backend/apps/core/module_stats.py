@@ -148,7 +148,7 @@ def module_stats(year, month):
     most_touched = clicks.exclude(object_id__isnull=True).values("object_id").annotate(c=Count("id")).order_by("-c")[:5]
     names = dict(Contact.objects.filter(pk__in=[m["object_id"] for m in most_touched]).values_list("pk", "name"))
     misses = SearchMiss.objects.filter(**in_month)
-    blocks.append(_block("directorio", "Directorio de contactos", ["/directorio"], start, end, [
+    blocks.append(_block("directorio", "Directorio de contactos", ["/directorio-contactos"], start, end, [
         number("Contactos enviados o agregados", Contact.objects.filter(**in_month).count()),
         number("Contactos publicados", Contact.objects.filter(status=Contact.Status.PUBLISHED, reviewed_at__range=(start, end)).count()),
         number("Recomendaciones", Recommendation.objects.filter(**in_month).count()),

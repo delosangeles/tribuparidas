@@ -55,18 +55,18 @@ def view(path, day=10, session="s1"):
 
 
 def test_visits_are_counted_per_module_in_the_month_only():
-    view("/directorio", session="a")
-    view("/directorio?q=x", session="b")
-    view("/directorio/", session="a")
-    view("/directorio", day=10, session="c")
+    view("/directorio-contactos", session="a")
+    view("/directorio-contactos?q=x", session="b")
+    view("/directorio-contactos/", session="a")
+    view("/directorio-contactos", day=10, session="c")
     view("/blog/algo", session="a")
-    row = PageView.objects.create(session_id="z", path="/directorio")
+    row = PageView.objects.create(session_id="z", path="/directorio-contactos")
     PageView.objects.filter(pk=row.pk).update(created_at=timezone.make_aware(datetime.datetime(2026, 8, 30, 12), TZ))  # otro mes
     PageView.objects.create(session_id="q", path="/directorios")  # hoy, no es del mes ni del módulo
     directory = block("directorio")
     assert (directory["views"], directory["visitors"]) == (4, 3)
     assert block("blog")["views"] == 1
-    assert directory["lists"][-1] == {"title": "Páginas más vistas", "items": [{"label": "/directorio", "value": 2}, {"label": "/directorio/", "value": 1}, {"label": "/directorio?q=x", "value": 1}]}
+    assert directory["lists"][-1] == {"title": "Páginas más vistas", "items": [{"label": "/directorio-contactos", "value": 2}, {"label": "/directorio-contactos/", "value": 1}, {"label": "/directorio-contactos?q=x", "value": 1}]}
 
 
 def test_directory_numbers_and_what_people_could_not_find():

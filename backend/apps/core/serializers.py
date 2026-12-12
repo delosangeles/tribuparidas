@@ -36,7 +36,7 @@ class PageViewCreateSerializer(serializers.ModelSerializer):
 
 # Páginas donde lo que hay después del «?» es lo que la persona busca (nombres, teléfonos…):
 # se cuenta la visita a la página, nunca la búsqueda.
-PATHS_WITHOUT_QUERY = ("/directorio", "/informacion")
+PATHS_WITHOUT_QUERY = ("/directorio-contactos", "/informacion")
 
 
 def strip_private_params(path):

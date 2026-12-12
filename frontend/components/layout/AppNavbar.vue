@@ -101,7 +101,7 @@ async function handleLogout() {
         <NuxtLink v-if="canSeeEvents" to="/eventos" class="transition hover:text-gold" active-class="text-gold">Eventos</NuxtLink>
         <NuxtLink v-if="canSeeFestejos" to="/festejos" class="transition hover:text-gold" active-class="text-gold">Festejos</NuxtLink>
         <NuxtLink v-if="canSeeInfo" to="/informacion" class="transition hover:text-gold" active-class="text-gold">Información de interés</NuxtLink>
-        <NuxtLink v-if="canSeeDirectory" to="/directorio" class="transition hover:text-gold" active-class="text-gold">Directorio</NuxtLink>
+        <NuxtLink v-if="canSeeDirectory" to="/directorio-contactos" class="transition hover:text-gold" active-class="text-gold">Directorio</NuxtLink>
         <NuxtLink v-if="alimentacionOpen" to="/alimentacion-complementaria" class="flex items-center gap-2 transition hover:text-gold" active-class="text-gold">
           Alimentación Complementaria
           <span v-if="!featureFlagStore.isAlimentacionLive" class="badge bg-gold-light text-gold-dark">Oculto al público</span>
@@ -254,7 +254,7 @@ async function handleLogout() {
       </NuxtLink>
       <NuxtLink
         v-if="canSeeDirectory"
-        to="/directorio"
+        to="/directorio-contactos"
         class="rounded-xl2 px-3 py-2.5 transition hover:bg-gold-light hover:text-gold"
         active-class="!bg-gold-light !text-gold"
         @click="mobileNavOpen = false"
