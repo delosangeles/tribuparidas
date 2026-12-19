@@ -3,7 +3,7 @@
 export type EventKind = "festival" | "taller" | "otro";
 
 export type EventFieldKind =
-  | "yes_no" | "choice" | "multi" | "number" | "text" | "textarea" | "date" | "file"
+  | "yes_no" | "choice" | "attendance" | "multi" | "number" | "text" | "textarea" | "date" | "file"
   // Opciones tomadas del sistema:
   | "my_business" | "business" | "category";
 
@@ -75,6 +75,17 @@ export interface EventRegistrationAnswer {
   value: string | number | boolean | string[] | null;
 }
 
+export type EventAttendance = "yes" | "no" | "maybe";
+
+export interface EventAttendanceSummary {
+  yes: number;
+  no: number;
+  maybe: number;
+  none: number;
+  yes_people: number | null;
+  people_label: string;
+}
+
 export interface EventRegistration {
   id: number;
   event: number;
@@ -86,6 +97,8 @@ export interface EventRegistration {
   whatsapp_phone: string;
   status: EventRegistrationStatus;
   payment_status: EventPaymentStatus;
+  /** Según la pregunta de asistencia del evento; null si no la respondió o el evento no la tiene. */
+  attendance: EventAttendance | null;
   payment_proof: string | null;
   answers_display: EventRegistrationAnswer[];
   admin_notes: string;
@@ -168,6 +181,7 @@ export interface EventStats {
     status: Record<EventRegistrationStatus, number>;
     payment: Record<EventPaymentStatus, number> | null;
   };
+  attendance: EventAttendanceSummary | null;
   answers: { label: string; kind: EventFieldKind; total: number; options: { label: string; count: number }[] }[];
   memory: {
     views: number;
@@ -199,6 +213,7 @@ export interface EventSummary {
   number_fields: { id: number; label: string }[];
   totals: Record<string, number>;
   people: number;
+  attendance: EventAttendanceSummary | null;
 }
 
 /** Lo que el equipo escribe al agregar o corregir a alguien; `answers` va por id de campo (vacío = borrar la respuesta). */

@@ -23,6 +23,16 @@ const loading = ref(false);
 const error = ref("");
 const statusFilter = ref("");
 const paymentFilter = ref("");
+const attendanceFilter = ref("");
+const hasAttendance = ref(false);
+eventsService.fields.list(props.eventId).then(({ data }) => {
+  hasAttendance.value = data.some((f) => f.kind === "attendance" && f.is_active);
+});
+const ATTENDANCE = {
+  yes: { label: "Va a asistir", cls: "bg-emerald-50 text-emerald-600" },
+  no: { label: "No va", cls: "bg-rose-50 text-rose-600" },
+  maybe: { label: "Aún no sabe", cls: "bg-amber-50 text-amber-700" },
+} as const;
 const search = ref("");
 const page = ref(1);
 const hasNext = ref(false);
@@ -38,6 +48,7 @@ async function load() {
     const params: Record<string, unknown> = { event: props.eventId, page: page.value };
     if (statusFilter.value) params.status = statusFilter.value;
     if (paymentFilter.value) params.payment_status = paymentFilter.value;
+    if (attendanceFilter.value) params.attendance = attendanceFilter.value;
     if (search.value.trim()) params.search = search.value.trim();
     const { data } = await eventsService.registrations.list(params);
     items.value = data.results;
@@ -51,7 +62,7 @@ async function load() {
   }
 }
 load();
-watch([statusFilter, paymentFilter, search], () => {
+watch([statusFilter, paymentFilter, attendanceFilter, search], () => {
   page.value = 1;
   load();
 });
@@ -142,6 +153,13 @@ function formatAnswer(value: unknown): string {
         <option value="approved">Aprobadas</option>
         <option value="rejected">Rechazadas</option>
       </select>
+      <select v-if="hasAttendance" v-model="attendanceFilter" class="input sm:max-w-[13rem]" aria-label="Asistencia">
+        <option value="">Toda la asistencia</option>
+        <option value="yes">Van a asistir</option>
+        <option value="no">No van</option>
+        <option value="maybe">Aún no saben</option>
+        <option value="none">Sin responder</option>
+      </select>
       <select v-if="hasFee" v-model="paymentFilter" class="input sm:max-w-[13rem]">
         <option value="">Todos los pagos</option>
         <option value="missing">Falta comprobante</option>
@@ -166,6 +184,9 @@ function formatAnswer(value: unknown): string {
           </div>
           <span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="STATUS[item.status].cls">
             {{ STATUS[item.status].label }}
+          </span>
+          <span v-if="item.attendance" class="rounded-full px-2.5 py-1 text-xs font-medium" :class="ATTENDANCE[item.attendance].cls">
+            {{ ATTENDANCE[item.attendance].label }}
           </span>
           <span v-if="hasFee" class="rounded-full px-2.5 py-1 text-xs font-medium" :class="PAYMENT[item.payment_status].cls">
             {{ PAYMENT[item.payment_status].label }}

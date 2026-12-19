@@ -1,7 +1,7 @@
 """Resumen de inscripciones por grupo (p. ej. por sede) para armar los
 mensajes de WhatsApp con las listas de asistentes. Solo lee: no cambia nada."""
 
-from .models import EventField, EventRegistration
+from .models import ATTENDANCE_CODES, EventField, EventRegistration
 
 NO_ANSWER = "Sin respuesta"
 
@@ -74,4 +74,21 @@ def event_summary(event, group_field=None, filter_field=None, filter_values=(), 
         "number_fields": [{"id": f.id, "label": f.label} for f in numbers],
         "totals": {str(f.id): sum(g["totals"][str(f.id)] for g in result) for f in numbers},
         "people": sum(len(g["people"]) for g in result),
+        "attendance": attendance_summary(event),
     }
+
+
+def attendance_summary(event):
+    """Cuántas inscritas (sin las rechazadas) van, no van, no saben o no respondieron, y las personas que
+    suman las que van según el primer campo numérico. None si el evento no tiene pregunta de asistencia."""
+    field = event.fields.filter(kind=EventField.Kind.ATTENDANCE, is_active=True).first()
+    if field is None:
+        return None
+    number = event.fields.filter(kind=EventField.Kind.NUMBER, is_active=True).first()
+    result = {"yes": 0, "no": 0, "maybe": 0, "none": 0, "yes_people": 0 if number else None, "people_label": number.label if number else ""}
+    for registration in event.registrations.exclude(status=EventRegistration.Status.REJECTED):
+        code = ATTENDANCE_CODES.get((registration.answers or {}).get(str(field.id)), "none")
+        result[code] += 1
+        if code == "yes" and number:
+            result["yes_people"] += _number((registration.answers or {}).get(str(number.id)))
+    return result

@@ -10,6 +10,7 @@ from apps.portal.models import CardVisit, ContactClick, DiscountRedemption, Exte
 
 from .models import EventField, EventMemory, EventParticipant, EventPhoto, EventRegistration
 from .sources import SYSTEM_KINDS
+from .summary import attendance_summary
 
 
 def _page(event, section):
@@ -35,7 +36,7 @@ def _answers(event, registrations):
         if field.kind == K.NUMBER:
             summary.append({"label": field.label, "kind": field.kind, "total": sum(values), "options": []})
             continue
-        if field.kind not in (K.YES_NO, K.CHOICE, K.MULTI, *SYSTEM_KINDS):
+        if field.kind not in (K.YES_NO, K.CHOICE, K.ATTENDANCE, K.MULTI, *SYSTEM_KINDS):
             continue
         tally = Counter()
         for value in values:
@@ -47,7 +48,7 @@ def _answers(event, registrations):
                 tally.update(value)
             else:
                 tally[value] += 1
-        if field.kind in (K.CHOICE, K.MULTI):
+        if field.kind in (K.CHOICE, K.ATTENDANCE, K.MULTI):
             for option in field.options:
                 tally.setdefault(option, 0)
         options = [{"label": label, "count": count} for label, count in tally.most_common()]
@@ -96,6 +97,7 @@ def event_stats(event):
             "payment": _by(registrations, "payment_status", EventRegistration.PaymentStatus) if event.has_fee else None,
         },
         "answers": _answers(event, rows),
+        "attendance": attendance_summary(event),
         "memory": {
             **_page(event, "recuerdos"),
             "likes": event.likes.count(),

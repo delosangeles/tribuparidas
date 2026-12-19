@@ -22,8 +22,10 @@ const unit = ref("personas");
 const copied = ref<string | null>(null);
 
 const choiceFields = computed(() => fields.value.filter((f) => f.is_active && f.kind === "choice"));
+// Para filtrar sirven las preguntas de opciones y la de asistencia (fija en todos los eventos).
+const filterFields = computed(() => fields.value.filter((f) => f.is_active && (f.kind === "choice" || f.kind === "attendance")));
 const numberFields = computed(() => fields.value.filter((f) => f.is_active && f.kind === "number"));
-const filterField = computed(() => choiceFields.value.find((f) => f.id === filterId.value) ?? null);
+const filterField = computed(() => filterFields.value.find((f) => f.id === filterId.value) ?? null);
 const groupField = computed(() => choiceFields.value.find((f) => f.id === groupId.value) ?? null);
 
 async function loadFields() {
@@ -31,6 +33,12 @@ async function loadFields() {
     fields.value = (await eventsService.fields.list(props.event.id)).data;
     // Valores iniciales razonables: agrupar por la primera pregunta de «sede/ciudad» si existe y contar el primer campo numérico.
     groupId.value = (choiceFields.value.find((f) => /sede|ciudad|lugar|grupo/i.test(f.label)) ?? null)?.id ?? null;
+    // Si el evento tiene pregunta de asistencia, la lista y los mensajes son solo de quienes van.
+    const attendance = fields.value.find((f) => f.is_active && f.kind === "attendance");
+    if (attendance) {
+      filterId.value = attendance.id;
+      filterValues.value = [attendance.options[0]];
+    }
     countId.value = numberFields.value[0]?.id ?? null;
     if (countId.value) unit.value = unitFromLabel(numberFields.value[0].label);
   } catch (err) {
@@ -151,7 +159,7 @@ const waLink = (m: { group: { name: string }; text: string }) => `https://wa.me/
           <span class="text-muted">Solo quienes respondieron…</span>
           <select v-model="filterId" class="input mt-1 w-full">
             <option :value="null">Todas las inscritas</option>
-            <option v-for="f in choiceFields" :key="f.id" :value="f.id">{{ f.label }}</option>
+            <option v-for="f in filterFields" :key="f.id" :value="f.id">{{ f.label }}</option>
           </select>
         </label>
         <div v-if="filterField" class="text-sm">
@@ -178,6 +186,19 @@ const waLink = (m: { group: { name: string }; text: string }) => `https://wa.me/
 
     <LoadingSpinner v-if="loading && !summary" />
     <template v-else-if="summary">
+      <section v-if="summary.attendance">
+        <h3 class="font-semibold text-ink">Asistencia</h3>
+        <dl class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-xl2 border border-emerald-200 p-3">
+            <dt class="text-xs text-muted">Van a asistir</dt>
+            <dd class="text-xl font-semibold text-ink">{{ summary.attendance.yes }}<span v-if="summary.attendance.yes_people !== null" class="text-xs font-normal text-muted"> · {{ summary.attendance.yes_people }} {{ summary.attendance.people_label.toLowerCase() }}</span></dd>
+          </div>
+          <div class="rounded-xl2 border border-line p-3"><dt class="text-xs text-muted">No van</dt><dd class="text-xl font-semibold text-ink">{{ summary.attendance.no }}</dd></div>
+          <div class="rounded-xl2 border border-line p-3"><dt class="text-xs text-muted">Aún no saben</dt><dd class="text-xl font-semibold text-ink">{{ summary.attendance.maybe }}</dd></div>
+          <div class="rounded-xl2 border border-line p-3"><dt class="text-xs text-muted">Sin responder</dt><dd class="text-xl font-semibold text-ink">{{ summary.attendance.none }}</dd></div>
+        </dl>
+      </section>
+
       <section>
         <h3 class="font-semibold text-ink">Totales</h3>
         <dl class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">

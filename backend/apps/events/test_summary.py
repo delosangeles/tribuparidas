@@ -106,3 +106,43 @@ def test_team_adds_a_member_with_name_and_whatsapp_from_the_page(api, cierre):
     assert api.post(f"/api/admin/events/{event.id}/add-person/", {"user": member.id}, format="json").status_code == 400
     assert api.get(f"/api/admin/events/{event.id}/find-members/", {"q": "maria"}).json()[0]["already"] is True
     assert api.post(f"/api/admin/events/{event.id}/add-person/", {"user": 99999}, format="json").status_code == 400
+
+
+def test_attendance_field_is_fixed_stats_filter_and_migration_of_old_question(api):
+    event = Event.objects.create(name="E", starts_on=datetime.date(2026, 12, 20))
+    res = api.post("/api/admin/event-fields/", {"event": event.id, "label": "¿Vas?", "kind": "attendance", "options": ["x", "y"]}, format="json")
+    assert res.status_code == 201 and res.data["options"] == ["Sí, obvio", "No puedo", "Aún no sé"]
+    # Solo una pregunta de asistencia por evento.
+    assert api.post("/api/admin/event-fields/", {"event": event.id, "label": "Otra", "kind": "attendance"}, format="json").status_code == 400
+    field = EventField.objects.get(pk=res.data["id"])
+    adultas = EventField.objects.create(event=event, label="Adultas", kind="number")
+    for name, answer, n in [("A", "Sí, obvio", 2), ("B", "No puedo", 0), ("C", "Aún no sé", 1), ("D", None, 1), ("E", "Sí, obvio", 1)]:
+        answers = {str(adultas.id): n}
+        if answer:
+            answers[str(field.id)] = answer
+        EventRegistration.objects.create(event=event, name=name, whatsapp="3", answers=answers)
+    stats = api.get(f"/api/admin/events/{event.id}/stats/").data["attendance"]
+    assert (stats["yes"], stats["no"], stats["maybe"], stats["none"], stats["yes_people"]) == (2, 1, 1, 1, 3)
+    url = "/api/admin/event-registrations/"
+    names = lambda code: sorted(r["name"] for r in api.get(url, {"event": event.id, "attendance": code}).data["results"])
+    assert names("yes") == ["A", "E"] and names("no") == ["B"] and names("maybe") == ["C"] and names("none") == ["D"]
+    assert {r["name"]: r["attendance"] for r in api.get(url, {"event": event.id}).data["results"]}["A"] == "yes"
+    # Respuestas fuera de las opciones fijas no se aceptan al agregar a mano.
+    assert api.post(f"/api/admin/events/{event.id}/add-person/", {"name": "Z", "answers": {str(field.id): "Quizás"}}, format="json").status_code == 400
+
+
+def test_old_attendance_question_is_converted_by_the_migration():
+    import importlib
+
+    from django.apps import apps
+
+    event = Event.objects.create(name="Cierre", starts_on=datetime.date(2026, 12, 20))
+    field = EventField.objects.create(event=event, label="Asistirán?", kind="choice", options=["Si, obviooo", "No, no puedo 😢", "Aún no sé"])
+    other = EventField.objects.create(event=event, label="Sede", kind="choice", options=["Cali", "Palmira"])
+    for name, answer in [("A", "Si, obviooo"), ("B", "No, no puedo 😢"), ("C", "Aún no sé")]:
+        EventRegistration.objects.create(event=event, name=name, whatsapp="3", answers={str(field.id): answer})
+    importlib.import_module("apps.events.migrations.0007_asistencia_fija").to_attendance(apps, None)
+    field.refresh_from_db()
+    other.refresh_from_db()
+    assert field.kind == "attendance" and other.kind == "choice"
+    assert sorted(r.answers[str(field.id)] for r in event.registrations.all()) == ["Aún no sé", "No puedo", "Sí, obvio"]

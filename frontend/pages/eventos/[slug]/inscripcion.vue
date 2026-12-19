@@ -259,7 +259,7 @@ const day = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString(
               <label class="flex items-center gap-2"><input v-model="answers[field.id]" type="radio" :value="true" :name="`f${field.id}`" :required="field.required" /> Sí</label>
               <label class="flex items-center gap-2"><input v-model="answers[field.id]" type="radio" :value="false" :name="`f${field.id}`" /> No</label>
             </div>
-            <div v-else-if="field.kind === 'choice'" class="mt-1 space-y-1">
+            <div v-else-if="field.kind === 'choice' || field.kind === 'attendance'" class="mt-1 space-y-1">
               <label v-for="option in field.options" :key="option" class="flex items-center gap-2">
                 <input v-model="answers[field.id]" type="radio" :value="option" :name="`f${field.id}`" :required="field.required" /> {{ option }}
               </label>

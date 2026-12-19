@@ -11,7 +11,7 @@ from rest_framework import serializers
 
 from apps.core.validators import validate_image_file, validate_pdf_file, validate_phone_with_country_code
 
-from .models import EventField
+from .models import ATTENDANCE_OPTIONS, EventField
 from .sources import SYSTEM_KINDS, source_queryset
 
 IMAGE_EXTENSIONS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
@@ -78,6 +78,10 @@ def _clean_value(field, value, owner=None, previous=None):
     if field.kind == K.YES_NO:
         if not isinstance(value, bool):
             raise DjangoValidationError("Responde sí o no.")
+        return value
+    if field.kind == K.ATTENDANCE:
+        if value not in ATTENDANCE_OPTIONS:
+            raise DjangoValidationError("Elige una de las opciones.")
         return value
     if field.kind == K.CHOICE:
         if value not in field.options:
@@ -187,7 +191,7 @@ def clean_submission(event, data, files, registration=None, owner=None):
 
 # Lo que el equipo puede escribir a mano: archivos y opciones del sistema (emprendimientos...) solo las llena la persona.
 TEAM_EDITABLE_KINDS = (
-    EventField.Kind.YES_NO, EventField.Kind.CHOICE, EventField.Kind.MULTI, EventField.Kind.NUMBER,
+    EventField.Kind.YES_NO, EventField.Kind.CHOICE, EventField.Kind.ATTENDANCE, EventField.Kind.MULTI, EventField.Kind.NUMBER,
     EventField.Kind.TEXT, EventField.Kind.TEXTAREA, EventField.Kind.DATE,
 )
 

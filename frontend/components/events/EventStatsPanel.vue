@@ -35,6 +35,18 @@ const groups = computed(() => {
         ["Sin cuenta", s.registrations.visitors],
       ],
     },
+    ...(s.attendance
+      ? [{
+          title: "Asistencia",
+          items: [
+            ["Van a asistir", s.attendance.yes],
+            ...(s.attendance.yes_people !== null ? [[s.attendance.people_label || "Personas que van", s.attendance.yes_people]] : []),
+            ["No van", s.attendance.no],
+            ["Aún no saben", s.attendance.maybe],
+            ["Sin responder", s.attendance.none],
+          ],
+        }]
+      : []),
     ...(s.registrations.payment
       ? [{ title: "Pagos", items: Object.entries(PAYMENT_LABELS).map(([key, label]) => [label, s.registrations.payment![key as keyof typeof PAYMENT_LABELS]]) }]
       : []),

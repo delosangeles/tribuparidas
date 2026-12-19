@@ -19,6 +19,12 @@ from apps.core.models import TimeStampedModel
 from apps.core.validators import validate_image_file, validate_pdf_file
 
 
+# Respuestas fijas de la pregunta de asistencia: así se cuenta igual en cualquier evento.
+ATTENDANCE_YES, ATTENDANCE_NO, ATTENDANCE_MAYBE = "Sí, obvio", "No puedo", "Aún no sé"
+ATTENDANCE_OPTIONS = [ATTENDANCE_YES, ATTENDANCE_NO, ATTENDANCE_MAYBE]
+ATTENDANCE_CODES = {ATTENDANCE_YES: "yes", ATTENDANCE_NO: "no", ATTENDANCE_MAYBE: "maybe"}
+
+
 class Event(TimeStampedModel):
     class Kind(models.TextChoices):
         FESTIVAL = "festival", "Festival"
@@ -130,6 +136,8 @@ class EventField(TimeStampedModel):
     class Kind(models.TextChoices):
         YES_NO = "yes_no", "Sí / No"
         CHOICE = "choice", "Elegir una opción"
+        # Asistencia con opciones fijas en todos los eventos (ver ATTENDANCE_OPTIONS): de ahí salen las estadísticas.
+        ATTENDANCE = "attendance", "Asistencia (Sí, obvio / No puedo / Aún no sé)"
         MULTI = "multi", "Elegir varias opciones"
         NUMBER = "number", "Número"
         TEXT = "text", "Texto corto"

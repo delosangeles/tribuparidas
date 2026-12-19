@@ -12,7 +12,7 @@ from apps.tesoreria.serializers import TreasuryPaymentSerializer
 from apps.tesoreria.services import can as tesoreria_can
 from apps.tesoreria.services import record_event_payment, void_event_payment
 
-from .models import Event, EventField, EventRegistration
+from .models import ATTENDANCE_CODES, ATTENDANCE_OPTIONS, Event, EventField, EventRegistration
 from .registration import clean_team_entry
 from .services import normalize_text, resolve_payment_status, whatsapp_messages
 from .stats import event_stats
@@ -218,6 +218,12 @@ class AdminEventFieldSerializer(serializers.ModelSerializer):
             if len(clean) < 2 or len(set(clean)) != len(clean):
                 raise serializers.ValidationError({"options": "Agrega al menos dos opciones distintas."})
             attrs["options"] = clean
+        elif kind == EventField.Kind.ATTENDANCE:
+            attrs["options"] = list(ATTENDANCE_OPTIONS)
+            event = attrs.get("event", getattr(self.instance, "event", None))
+            others = EventField.objects.filter(event=event, kind=kind).exclude(pk=getattr(self.instance, "pk", None))
+            if others.exists():
+                raise serializers.ValidationError({"kind": "Este evento ya tiene su pregunta de asistencia."})
         else:
             attrs["options"] = []
         return attrs
@@ -249,11 +255,12 @@ class AdminRegistrationSerializer(serializers.ModelSerializer):
     answers_display = serializers.SerializerMethodField()
     whatsapp_phone = serializers.SerializerMethodField()
     whatsapp_messages = serializers.SerializerMethodField()
+    attendance = serializers.SerializerMethodField()
 
     class Meta:
         model = EventRegistration
         fields = [
-            "id", "event", "event_name", "user", "user_email", "name", "whatsapp", "whatsapp_phone", "status",
+            "id", "event", "event_name", "attendance", "user", "user_email", "name", "whatsapp", "whatsapp_phone", "status",
             "payment_status", "payment_proof", "answers_display", "admin_notes", "whatsapp_messages",
             "reviewed_at", "created_at", "updated_at",
         ]
@@ -285,6 +292,14 @@ class AdminRegistrationSerializer(serializers.ModelSerializer):
             rows.append({"field": field.id, "label": field.label, "kind": field.kind, "value": value})
         return rows
 
+    def get_attendance(self, obj):
+        """yes | no | maybe según la pregunta de asistencia del evento; None si no la respondió o no existe."""
+        fields = self.context.get("fields_by_event", {}).get(obj.event_id)
+        if fields is None:
+            fields = list(obj.event.fields.all())
+        field = next((f for f in fields if f.kind == EventField.Kind.ATTENDANCE and f.is_active), None)
+        return ATTENDANCE_CODES.get(obj.answers.get(str(field.id))) if field else None
+
     def get_whatsapp_phone(self, obj):
         return "".join(ch for ch in obj.whatsapp if ch.isdigit())
 
@@ -314,6 +329,19 @@ class AdminRegistrationViewSet(
         for key in ("event", "status", "payment_status"):
             if params.get(key):
                 queryset = queryset.filter(**{f"{key}{'_id' if key == 'event' else ''}": params[key]})
+        attendance = params.get("attendance")
+        if attendance and params.get("event"):
+            field = EventField.objects.filter(event_id=params["event"], kind=EventField.Kind.ATTENDANCE, is_active=True).first()
+            if field:
+                # Se filtra en Python: una clave JSON numérica ("5") la base la toma como posición de lista.
+                options = {code: label for label, code in ATTENDANCE_CODES.items()}
+                answer = lambda r: (r.answers or {}).get(str(field.id))
+                if attendance in options:
+                    ids = [r.id for r in queryset if answer(r) == options[attendance]]
+                    queryset = queryset.filter(id__in=ids)
+                elif attendance == "none":  # no respondió
+                    ids = [r.id for r in queryset if answer(r) not in ATTENDANCE_OPTIONS]
+                    queryset = queryset.filter(id__in=ids)
         search = (params.get("search") or "").strip()
         if search:
             match = Q(name__icontains=search) | Q(whatsapp__icontains=search)

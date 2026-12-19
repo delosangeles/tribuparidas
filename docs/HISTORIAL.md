@@ -7,6 +7,13 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-19
 
+### Eventos: asistencia fija (Sí, obvio / No puedo / Aún no sé), filtros y estadísticas
+- **Pregunta de asistencia:** nuevo tipo de campo `attendance` en el formulario del evento, con opciones fijas iguales en todos los eventos (`ATTENDANCE_OPTIONS` en `apps/events/models.py`); una por evento. Migración `events/0007_asistencia_fija`: cambia el tipo y, **en los datos existentes**, convierte las preguntas de opciones que parecen «Sí… / No… / Aún no sé» (p. ej. «Asistirán?» del Cierre de año) a la fija y pasa sus respuestas a «Sí, obvio» / «No puedo» / «Aún no sé».
+- **Resumen y mensajes:** si el evento tiene la pregunta, la lista y los mensajes salen solo de quienes dijeron «Sí, obvio» (se puede cambiar el filtro) y arriba hay un bloque «Asistencia» (van, no van, aún no saben, sin responder, y las personas que suman las que van).
+- **Inscripciones:** cada inscripción muestra su etiqueta de asistencia (Va a asistir / No va / Aún no sabe) y hay un filtro «Asistencia» (incluye «Sin responder»). API: `?attendance=yes|no|maybe|none` y campo `attendance` en la lista.
+- **Estadísticas:** grupo «Asistencia» en la pestaña Estadísticas. Pruebas: `apps/events` 42.
+- **Pendiente:** desplegar (incluye migración con conversión de datos; respaldar antes).
+
 ### Eventos: agregar personas desde las usuarias de la página
 - «Agregar persona» ahora busca entre las usuarias activas (nombre, correo o WhatsApp, sin tildes) con `GET /api/admin/events/<id>/find-members/`; al elegir una, el servidor toma de su cuenta el nombre y el WhatsApp (no lo que mande el navegador) y enlaza la inscripción a su usuaria. No permite repetirla en el mismo evento. Si no está en la página, «Escribirla a mano» conserva el modo anterior. Las respuestas del formulario siguen siendo manuales. Pendiente: desplegar (sin migraciones).
 

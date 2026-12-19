@@ -13,7 +13,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ (e: "submit", payload: TeamPersonPayload): void; (e: "cancel"): void }>();
 
-const KINDS = ["yes_no", "choice", "number", "text"];
+const KINDS = ["yes_no", "choice", "attendance", "number", "text"];
 const editable = computed(() => props.fields.filter((f) => f.is_active && KINDS.includes(f.kind)));
 
 const name = ref(props.initial?.name ?? "");
@@ -104,7 +104,7 @@ function submit() {
     </template>
     <label v-for="f in editable" :key="f.id" class="text-sm">
       <span class="text-muted">{{ f.label }}</span>
-      <select v-if="f.kind === 'choice'" v-model="answers[String(f.id)]" class="input mt-1 w-full">
+      <select v-if="f.kind === 'choice' || f.kind === 'attendance'" v-model="answers[String(f.id)]" class="input mt-1 w-full">
         <option value="">—</option>
         <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
       </select>

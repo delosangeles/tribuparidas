@@ -7,6 +7,7 @@ const props = defineProps<{ eventId: number; hasFee: boolean; readonly?: boolean
 const KINDS: { value: EventFieldKind; label: string }[] = [
   { value: "yes_no", label: "Sí / No" },
   { value: "choice", label: "Elegir una opción" },
+  { value: "attendance", label: "Asistencia (Sí, obvio / No puedo / Aún no sé)" },
   { value: "multi", label: "Elegir varias opciones" },
   { value: "number", label: "Número" },
   { value: "text", label: "Texto corto" },
