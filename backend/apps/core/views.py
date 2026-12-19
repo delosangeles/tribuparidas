@@ -87,6 +87,16 @@ class ActivityLogViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["description", "actor__email"]
     ordering_fields = ["created_at"]
 
+    # Grupos de acciones para filtrar el historial (?group=descuentos): los descuentos aplicados a usuarias y a clientes externos.
+    ACTION_GROUPS = {"descuentos": ["discount_redeemed", "external_discount_redeemed"]}
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        group = self.request.query_params.get("group")
+        if group in self.ACTION_GROUPS:
+            queryset = queryset.filter(action__in=self.ACTION_GROUPS[group])
+        return queryset
+
 
 class PageViewCreateView(generics.CreateAPIView):
     """POST /api/analytics/pageview/ — registra una vista de página. Público

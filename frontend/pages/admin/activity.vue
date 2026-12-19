@@ -25,9 +25,13 @@ const ACTION_LABELS: Record<string, string> = {
   category_deleted: "Categoría eliminada",
   blog_comment_deleted: "Comentario eliminado (admin)",
   blog_post_published_open: "Desahogo publicado",
+  discount_redeemed: "Descuento aplicado (usuaria)",
+  external_discount_redeemed: "Descuento aplicado (cliente externo)",
 };
 
 const search = ref("");
+// Filtro por tipo de acción: «descuentos» muestra solo los descuentos aplicados (a usuarias y a clientes externos).
+const group = ref("");
 const page = ref(1);
 const loading = ref(false);
 const entries = ref<ActivityLogEntry[]>([]);
@@ -36,7 +40,7 @@ const pagination = ref<{ next: string | null; previous: string | null }>({ next:
 async function load() {
   loading.value = true;
   try {
-    const { data } = await activityLogService.list({ search: search.value || undefined, page: page.value });
+    const { data } = await activityLogService.list({ search: search.value || undefined, group: group.value || undefined, page: page.value });
     entries.value = data.results;
     pagination.value = { next: data.next, previous: data.previous };
   } finally {
@@ -45,7 +49,7 @@ async function load() {
 }
 await load();
 
-watch(search, () => {
+watch([search, group], () => {
   page.value = 1;
   load();
 });
@@ -65,9 +69,15 @@ function formatDate(value: string) {
     <h1 class="text-2xl font-bold text-ink">Historial de cambios</h1>
     <p class="mt-1 text-sm text-muted">Registro de acciones de moderación del equipo admin.</p>
 
-    <div class="mt-4 flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2.5 sm:max-w-sm">
-      <AppIcon name="search" :size="16" class="text-muted" />
-      <input v-model="search" type="text" placeholder="Buscar en la descripción..." class="w-full border-none bg-transparent text-sm outline-none" />
+    <div class="mt-4 flex flex-wrap gap-2">
+      <div class="flex flex-1 items-center gap-2 rounded-full border border-line bg-white px-4 py-2.5 sm:max-w-sm">
+        <AppIcon name="search" :size="16" class="text-muted" />
+        <input v-model="search" type="text" placeholder="Buscar en la descripción..." class="w-full border-none bg-transparent text-sm outline-none" />
+      </div>
+      <select v-model="group" class="input sm:max-w-[15rem]" aria-label="Tipo de acción">
+        <option value="">Todas las acciones</option>
+        <option value="descuentos">Solo descuentos aplicados</option>
+      </select>
     </div>
 
     <LoadingSpinner v-if="loading" />

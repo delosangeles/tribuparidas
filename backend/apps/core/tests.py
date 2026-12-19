@@ -208,3 +208,18 @@ def test_analytics_never_stores_what_people_search_in_private_sections():
     ]:
         assert api.post("/api/analytics/pageview/", {"session_id": "s1", "path": sent}, format="json").status_code == 201
         assert PageView.objects.order_by("-id").first().path == stored
+
+
+def test_activity_log_can_be_filtered_to_applied_discounts():
+    from django.contrib.auth import get_user_model
+
+    from .models import ActivityLog
+
+    admin = get_user_model().objects.create_user(email="adm@x.com", password="ClaveSegura123", is_staff=True)
+    for action in ("discount_redeemed", "external_discount_redeemed", "category_created"):
+        ActivityLog.objects.create(actor=admin, action=action, description=action)
+    api = APIClient()
+    api.force_authenticate(admin)
+    rows = api.get("/api/admin/activity-log/", {"group": "descuentos"}).json()["results"]
+    assert sorted(r["action"] for r in rows) == ["discount_redeemed", "external_discount_redeemed"]
+    assert len(api.get("/api/admin/activity-log/").json()["results"]) == 3

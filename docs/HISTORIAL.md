@@ -7,6 +7,9 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-19
 
+### Historial de cambios: filtro «Solo descuentos aplicados»
+- `/admin/activity` tiene un selector «Todas las acciones / Solo descuentos aplicados» (suma los descuentos a usuarias y a clientes externos) que se combina con el buscador; API `GET /api/admin/activity-log/?group=descuentos` (`ActivityLogViewSet.ACTION_GROUPS`). Las dos acciones ahora tienen nombre legible en la tabla. Prueba en `apps/core/tests.py`. Pendiente: desplegar (solo código, sin migraciones).
+
 ### Eventos: asistencia fija (Sí, obvio / No puedo / Aún no sé), filtros y estadísticas
 - **Pregunta de asistencia:** nuevo tipo de campo `attendance` en el formulario del evento, con opciones fijas iguales en todos los eventos (`ATTENDANCE_OPTIONS` en `apps/events/models.py`); una por evento. Migración `events/0007_asistencia_fija`: cambia el tipo y, **en los datos existentes**, convierte las preguntas de opciones que parecen «Sí… / No… / Aún no sé» (p. ej. «Asistirán?» del Cierre de año) a la fija y pasa sus respuestas a «Sí, obvio» / «No puedo» / «Aún no sé».
 - **Resumen y mensajes:** si el evento tiene la pregunta, la lista y los mensajes salen solo de quienes dijeron «Sí, obvio» (se puede cambiar el filtro) y arriba hay un bloque «Asistencia» (van, no van, aún no saben, sin responder, y las personas que suman las que van).
