@@ -17,7 +17,6 @@ import type {
   PortalTeamMember,
   PortalStats,
   Question,
-  RedeemPreview,
   User,
 } from "~/types";
 
@@ -109,17 +108,11 @@ export const portalService = {
   removeSeller(id: number, memberId: number) {
     return useApi().delete(`${base(id)}/team/${memberId}/`);
   },
-  redeemPreview(id: number, payload: { token?: string; code?: string }) {
-    return useApi().post<RedeemPreview>(`${base(id)}/redeem/preview/`, payload);
+  redeem(id: number, payload: { token?: string; code?: string }) {
+    return useApi().post<{ detail: string; percentage: number; member: { name: string } }>(`${base(id)}/redeem/`, payload);
   },
   redeemExternal(id: number, payload: { first_name: string; last_name: string }) {
     return useApi().post<{ detail: string; percentage: number; name: string }>(`${base(id)}/redeem/external/`, payload);
-  },
-  redeemConfirm(id: number, ticket: string) {
-    return useApi().post<{ detail: string; percentage: number; member: { name: string } }>(
-      `${base(id)}/redeem/confirm/`,
-      { ticket }
-    );
   },
 
   // ---- Usuaria: tarjeta

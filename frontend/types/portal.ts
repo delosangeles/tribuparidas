@@ -113,12 +113,6 @@ export interface PortalMember {
   redemption_count: number;
 }
 
-export interface RedeemPreview {
-  member: { name: string; status: string };
-  benefit: { percentage: number; conditions: string };
-  ticket: string;
-}
-
 export interface RedeemError {
   code: string;
   detail: string;

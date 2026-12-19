@@ -4,11 +4,8 @@ import type { CardBlocker, MemberNotice, MyCard } from "~/types";
 
 definePageMeta({ middleware: "member-card" });
 
-const REFRESH_MARGIN_SECONDS = 10;
-
 const card = ref<MyCard | null>(null);
 const notices = ref<MemberNotice[]>([]);
-const secondsLeft = ref(0);
 const error = ref("");
 const consentChecked = ref(false);
 const savingConsent = ref(false);
@@ -27,21 +24,21 @@ async function load() {
   try {
     card.value = (await portalService.card()).data;
     error.value = "";
-    if (card.value.token) expiresAt = Date.now() + (card.value.expires_in ?? 90) * 1000;
+    if (card.value.token) expiresAt = Date.now() + (card.value.expires_in ?? 3600) * 1000;
   } catch (err) {
     error.value = useErrorMessage(err);
   }
 }
 
+// El QR y el código valen todo el día: solo se piden de nuevo al pasar la medianoche.
 function refreshIfNeeded() {
-  secondsLeft.value = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
-  if (card.value?.eligible && !document.hidden && secondsLeft.value <= REFRESH_MARGIN_SECONDS) load();
+  if (card.value?.eligible && !document.hidden && Date.now() >= expiresAt) load();
 }
 
 onMounted(async () => {
   await load();
   notices.value = (await portalService.notices()).data.results;
-  tick = setInterval(refreshIfNeeded, 1000);
+  tick = setInterval(refreshIfNeeded, 30000);
   document.addEventListener("visibilitychange", refreshIfNeeded);
 });
 onBeforeUnmount(() => {
@@ -87,13 +84,10 @@ const spacedCode = computed(() => (card.value?.code ? `${card.value.code.slice(0
       <section v-if="card.eligible" class="card space-y-3 p-6 text-center">
         <span class="badge-approved mx-auto">{{ card.membership_active ? "Membresía activa" : "Membresía suspendida" }}</span>
         <QrCard v-if="card.token" :value="card.token" :size="240" class="mx-auto" />
-        <p class="text-xs text-muted">Muéstrasela a la dueña del emprendimiento. Se renueva sola.</p>
+        <p class="text-xs text-muted">Muéstrasela a la dueña del emprendimiento. Este QR y este código valen solo por hoy; mañana cambian solos.</p>
         <div>
           <p class="text-xs uppercase tracking-wide text-muted">Código de respaldo</p>
           <p class="font-mono text-3xl font-bold tracking-widest text-ink" aria-live="off">{{ spacedCode }}</p>
-        </div>
-        <div class="mx-auto h-1.5 w-full max-w-[15rem] overflow-hidden rounded-full bg-gold-light" aria-hidden="true">
-          <div class="h-full bg-gold transition-all" :style="{ width: `${Math.min(100, (secondsLeft / (card.expires_in || 90)) * 100)}%` }" />
         </div>
       </section>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { portalService } from "~/services/portal.service";
 import { siteSettingsService } from "~/services/site-settings.service";
-import type { RedeemError, RedeemPreview } from "~/types";
+import type { RedeemError } from "~/types";
 
 definePageMeta({ layout: "portal", middleware: "portal" });
 
@@ -9,7 +9,6 @@ const { businessId } = usePortalBusiness(() => reset());
 
 const code = ref("");
 const loading = ref(false);
-const preview = ref<RedeemPreview | null>(null);
 const failure = ref<RedeemError | null>(null);
 const done = ref<{ name: string; percentage: number } | null>(null);
 const externalEnabled = ref(false);
@@ -28,7 +27,6 @@ const scanner = ref<{ start: () => void; stop: () => void } | null>(null);
 
 function reset() {
   code.value = "";
-  preview.value = null;
   failure.value = null;
   done.value = null;
   externalMode.value = false;
@@ -63,36 +61,23 @@ function fail(err: unknown) {
   }
 }
 
-async function check(payload: { token?: string; code?: string }) {
+/** El QR o el código aplican el descuento de una vez: no hay paso intermedio de confirmación. */
+async function redeem(payload: { token?: string; code?: string }) {
+  if (loading.value) return;
   loading.value = true;
   failure.value = null;
-  preview.value = null;
   try {
-    preview.value = (await portalService.redeemPreview(businessId.value, payload)).data;
-  } catch (err) {
-    fail(err);
-  } finally {
-    loading.value = false;
-  }
-}
-
-const onScan = (value: string) => check({ token: value });
-const submitCode = () => check({ code: code.value.replace(/\D/g, "") });
-
-async function confirm() {
-  if (!preview.value) return;
-  loading.value = true;
-  try {
-    const { data } = await portalService.redeemConfirm(businessId.value, preview.value.ticket);
+    const { data } = await portalService.redeem(businessId.value, payload);
     done.value = { name: data.member.name, percentage: data.percentage };
-    preview.value = null;
   } catch (err) {
     fail(err);
-    preview.value = null;
   } finally {
     loading.value = false;
   }
 }
+
+const onScan = (value: string) => redeem({ token: value });
+const submitCode = () => redeem({ code: code.value.replace(/\D/g, "") });
 </script>
 
 <template>
@@ -120,7 +105,7 @@ async function confirm() {
         </div>
       </form>
 
-      <div v-else-if="!preview" class="card space-y-4 p-5">
+      <div v-else class="card space-y-4 p-5">
         <QrScanner ref="scanner" @scan="onScan" />
         <form class="flex gap-2" @submit.prevent="submitCode">
           <input
@@ -132,7 +117,7 @@ async function confirm() {
             placeholder="Código de 6 dígitos"
             aria-label="Código de respaldo"
           />
-          <button class="btn-primary" :disabled="loading || code.replace(/\D/g, '').length !== 6">Validar</button>
+          <button class="btn-primary" :disabled="loading || code.replace(/\D/g, '').length !== 6">Aplicar descuento</button>
         </form>
         <button v-if="externalEnabled" type="button" class="btn-outline w-full" @click="externalMode = true; failure = null">
           Aplicar descuento a cliente externo
@@ -142,20 +127,6 @@ async function confirm() {
       <div v-if="failure" class="card border-rose-200 bg-rose-50 p-5" role="alert">
         <p class="flex items-center gap-2 font-semibold text-rose-600"><AppIcon name="x-circle" :size="20" /> {{ failure.detail }}</p>
         <p v-if="failure.member" class="mt-1 text-sm text-rose-500">{{ failure.member.name }}</p>
-      </div>
-
-      <div v-if="preview" class="card space-y-3 p-5">
-        <p class="text-xs font-semibold uppercase tracking-wide text-muted">Usuaria</p>
-        <p class="text-xl font-bold text-ink">{{ preview.member.name }}</p>
-        <p class="badge-approved w-fit">{{ preview.member.status }}</p>
-        <div class="rounded-xl2 border border-gold/30 bg-gold-light/40 p-4">
-          <p class="text-2xl font-bold text-gold-dark">{{ preview.benefit.percentage }}% de descuento</p>
-          <p v-if="preview.benefit.conditions" class="mt-1 text-sm text-ink">{{ preview.benefit.conditions }}</p>
-        </div>
-        <div class="flex gap-2">
-          <button class="btn-primary flex-1" :disabled="loading" @click="confirm">Aplicar descuento</button>
-          <button class="btn-outline" :disabled="loading" @click="reset">Cancelar</button>
-        </div>
       </div>
     </template>
   </div>

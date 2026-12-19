@@ -12,14 +12,16 @@ from apps.tesoreria.services import can as tesoreria_can
 from apps.tesoreria.services import record_event_payment, void_event_payment
 
 from .models import Event, EventField, EventRegistration
+from .registration import clean_team_entry
 from .services import resolve_payment_status, whatsapp_messages
 from .stats import event_stats
+from .summary import event_summary
 
 # Equipo admin (is_staff) = todo. Una madrina con el módulo «eventos» hace solo las
 # acciones que tenga marcadas y solo en los eventos que le asignaron (`apps/access`).
 EventsPermission = module_permission(
     "eventos",
-    {"list": "view", "retrieve": "view", "stats": "view", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
+    {"list": "view", "retrieve": "view", "stats": "view", "summary": "view", "add_person": "edit", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
 )
 EventFieldsPermission = module_permission(
     "eventos",
@@ -29,7 +31,7 @@ RegistrationsPermission = module_permission(
     "eventos",
     {
         "list": "view", "retrieve": "view", "partial_update": "edit", "destroy": "delete",
-        "approve": "approve", "reject": "approve", "verify_payment": "approve", "reject_payment": "approve",
+        "edit_person": "edit", "approve": "approve", "reject": "approve", "verify_payment": "approve", "reject_payment": "approve",
     },
 )
 
@@ -102,6 +104,46 @@ class AdminEventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"])
     def stats(self, request, pk=None):
         return Response(event_stats(self.get_object()))
+
+    @action(detail=True, methods=["get"])
+    def summary(self, request, pk=None):
+        """Listas por grupo (p. ej. sede) y totales de los campos numéricos.
+        Query: group_by=<id campo>, filter_field=<id campo>, filter_values=<opción> (repetible), only_approved=1."""
+        event = self.get_object()
+        params = request.query_params
+        fields = {str(f.id): f for f in event.fields.all()}
+
+        def pick(key):
+            raw = params.get(key)
+            if not raw:
+                return None
+            if raw not in fields:
+                raise serializers.ValidationError({key: "Ese campo no es de este evento."})
+            return fields[raw]
+
+        data = event_summary(
+            event,
+            group_field=pick("group_by"),
+            filter_field=pick("filter_field"),
+            filter_values=params.getlist("filter_values"),
+            only_approved=params.get("only_approved") in ("1", "true"),
+        )
+        return Response(data)
+
+    @action(detail=True, methods=["post"], url_path="add-person")
+    def add_person(self, request, pk=None):
+        """El equipo agrega a alguien sin que llene el formulario (queda aprobada).
+        Body: {"name", "whatsapp"?, "answers": {"<id campo>": valor}}."""
+        event = self.get_object()
+        data = clean_team_entry(event, request.data)
+        registration = EventRegistration(
+            event=event, name=data["name"], whatsapp=data["whatsapp"], answers=data["answers"],
+            status=EventRegistration.Status.APPROVED, admin_notes="Agregada por el equipo.",
+            reviewed_by=request.user, reviewed_at=timezone.now(),
+        )
+        registration.payment_status = resolve_payment_status(registration)
+        registration.save()
+        return Response({"id": registration.id}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], url_path="fields/reorder")
     def reorder_fields(self, request, pk=None):
@@ -250,6 +292,15 @@ class AdminRegistrationViewSet(
             by_event.setdefault(field.event_id, []).append(field)
         context["fields_by_event"] = by_event
         return context
+
+    @action(detail=True, methods=["post"], url_path="edit-person")
+    def edit_person(self, request, pk=None):
+        """Corrige nombre, WhatsApp o respuestas de una inscrita (p. ej. «ya no va»)."""
+        registration = self.get_object()
+        data = clean_team_entry(registration.event, request.data, registration)
+        registration.name, registration.whatsapp, registration.answers = data["name"], data["whatsapp"], data["answers"]
+        registration.save(update_fields=["name", "whatsapp", "answers", "updated_at"])
+        return Response({"id": registration.id})
 
     def _review(self, request, new_status=None, new_payment=None, treasury=None):
         registration = self.get_object()

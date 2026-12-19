@@ -447,7 +447,7 @@ def test_card_requires_document_and_consent(category):
     user.save()
     assert client_for(user).post("/api/me/card/consent/", {"accepted": True}, format="json").status_code == 201
     data = client_for(user).get("/api/me/card/").json()
-    assert data["eligible"] is True and data["expires_in"] == 90 and len(data["code"]) == 6
+    assert data["eligible"] is True and 0 < data["expires_in"] <= 86400 and len(data["code"]) == 6
     assert DataSharingConsent.objects.get(user=user).accepted_at
 
 
@@ -492,13 +492,32 @@ def test_seller_can_redeem(seller_a, biz_a, member, benefit_a):
     assert response.status_code == 201
 
 
-def test_expired_token_is_rejected(owner_a, biz_a, member, benefit_a, monkeypatch):
-    import time
+def test_token_and_code_are_the_same_all_day_and_change_the_next_day(owner_a, biz_a, member, benefit_a, monkeypatch):
+    first = client_for(member).get("/api/me/card/").json()
+    again = client_for(member).get("/api/me/card/").json()
+    assert (first["token"], first["code"]) == (again["token"], again["code"])
 
-    token = signing.TimestampSigner(salt=services.CARD_SALT).sign(str(member.pk))
-    real = time.time()
-    monkeypatch.setattr(time, "time", lambda: real + 91)
-    assert preview(owner_a, biz_a, token=token).json()["code"] == "expired"
+    tomorrow = timezone.now() + timedelta(days=1)
+    monkeypatch.setattr(timezone, "now", lambda: tomorrow)
+    # Ayer ya no sirve: ni el QR ni el código.
+    assert preview(owner_a, biz_a, token=first["token"]).json()["code"] == "expired"
+    assert preview(owner_a, biz_a, code=first["code"]).json()["code"] == "expired"
+    new = client_for(member).get("/api/me/card/").json()
+    assert new["token"] != first["token"]
+    assert preview(owner_a, biz_a, token=new["token"]).status_code == 200
+
+
+def test_redeem_applies_the_discount_directly_with_qr_or_code(owner_a, biz_a, member, benefit_a):
+    card = client_for(member).get("/api/me/card/").json()
+    url = f"/api/portal/businesses/{biz_a.id}/redeem/"
+    response = client_for(owner_a).post(url, {"token": card["token"]}, format="json")
+    assert response.status_code == 201 and response.json()["percentage"] == 15
+    redemption = DiscountRedemption.objects.get(user=member, business=biz_a)
+    assert redemption.redeemed_by == owner_a
+    # Una sola vez al día, con el QR o con el código.
+    again = client_for(owner_a).post(url, {"code": card["code"]}, format="json")
+    assert again.status_code == 400 and again.json()["code"] == "already_used"
+    assert DiscountRedemption.objects.filter(user=member, business=biz_a).count() == 1
 
 
 def test_tampered_or_foreign_token_is_rejected(owner_a, biz_a, member, benefit_a):

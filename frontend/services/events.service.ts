@@ -4,6 +4,8 @@ import type {
   AdminEventPhoto,
   EventMemoriesList,
   EventStats,
+  EventSummary,
+  TeamPersonPayload,
   EventMemoriesPage,
   AdminEventPayload,
   EventField,
@@ -29,6 +31,23 @@ export const eventsService = {
   },
   stats(id: number) {
     return useApi().get<EventStats>(`/admin/events/${id}/stats/`);
+  },
+
+  summary(id: number, params: { group_by?: number; filter_field?: number; filter_values?: string[]; only_approved?: boolean }) {
+    // Las opciones van repetidas (filter_values=a&filter_values=b): una opción puede llevar comas.
+    const query = new URLSearchParams();
+    if (params.group_by) query.set("group_by", String(params.group_by));
+    if (params.filter_field) query.set("filter_field", String(params.filter_field));
+    for (const value of params.filter_values ?? []) query.append("filter_values", value);
+    if (params.only_approved) query.set("only_approved", "1");
+    return useApi().get<EventSummary>(`/admin/events/${id}/summary/`, { params: query });
+  },
+
+  addPerson(id: number, payload: TeamPersonPayload) {
+    return useApi().post<{ id: number }>(`/admin/events/${id}/add-person/`, payload);
+  },
+  editPerson(registrationId: number, payload: TeamPersonPayload) {
+    return useApi().post<{ id: number }>(`/admin/event-registrations/${registrationId}/edit-person/`, payload);
   },
 
   fields: {

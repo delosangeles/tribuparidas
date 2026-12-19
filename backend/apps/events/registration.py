@@ -183,3 +183,46 @@ def clean_submission(event, data, files, registration=None, owner=None):
     if errors:
         raise serializers.ValidationError(errors)
     return {"name": name, "whatsapp": whatsapp, "answers": answers, "field_files": field_files, "payment_proof": proof}
+
+
+# Lo que el equipo puede escribir a mano: archivos y opciones del sistema (emprendimientos...) solo las llena la persona.
+TEAM_EDITABLE_KINDS = (
+    EventField.Kind.YES_NO, EventField.Kind.CHOICE, EventField.Kind.MULTI, EventField.Kind.NUMBER,
+    EventField.Kind.TEXT, EventField.Kind.TEXTAREA, EventField.Kind.DATE,
+)
+
+
+def clean_team_entry(event, data, registration=None):
+    """Datos que el equipo escribe al agregar o corregir una persona. El WhatsApp
+    es opcional y no se exige lo «obligatorio» del formulario (la persona no está
+    llenándolo). Solo se tocan las respuestas que vengan en `answers`; vacío la borra."""
+    errors = {}
+    name = str(data.get("name", registration.name if registration else "")).strip()[:200]
+    if not name:
+        errors["name"] = "Escribe el nombre."
+    whatsapp = str(data.get("whatsapp", registration.whatsapp if registration else "") or "").strip()
+    if whatsapp:
+        try:
+            whatsapp = clean_phone(whatsapp)
+        except DjangoValidationError as error:
+            errors["whatsapp"] = error.messages[0]
+    raw = data.get("answers") or {}
+    if not isinstance(raw, dict):
+        raise serializers.ValidationError({"answers": "Formato de respuestas no válido."})
+    answers = dict(registration.answers) if registration else {}
+    for field in event.fields.filter(is_active=True, kind__in=TEAM_EDITABLE_KINDS):
+        key = str(field.id)
+        if key not in raw:
+            continue
+        try:
+            value = _clean_value(field, raw[key])
+        except DjangoValidationError as error:
+            errors[f"field_{field.id}"] = error.messages[0]
+            continue
+        if value is None:
+            answers.pop(key, None)
+        else:
+            answers[key] = value
+    if errors:
+        raise serializers.ValidationError(errors)
+    return {"name": name, "whatsapp": whatsapp, "answers": answers}

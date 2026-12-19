@@ -4,7 +4,7 @@ El token del QR se genera y se verifica solo aquí (backend). No lleva datos
 personales: únicamente el id de la usuaria, firmado y con vencimiento.
 """
 import secrets
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.core import signing
@@ -19,7 +19,6 @@ from .models import BusinessBenefit, BusinessChangeLog, BusinessOwner, CardCode,
 PORTAL_BUSINESS_STATUSES = ("approved", "pending")
 
 BOGOTA = ZoneInfo("America/Bogota")
-TOKEN_TTL_SECONDS = 90
 TICKET_TTL_SECONDS = 180  # tiempo para confirmar tras previsualizar
 CARD_SALT = "tribu.card.v1"
 TICKET_SALT = "tribu.redeem.v1"
@@ -115,21 +114,33 @@ def card_blockers(user):
 # ---------- Token y código ----------
 
 
+def end_of_today():
+    """Medianoche de Bogotá: el QR y el código de la tarjeta valen hasta ahí."""
+    tomorrow = bogota_today() + timedelta(days=1)
+    return datetime.combine(tomorrow, time.min, tzinfo=BOGOTA)
+
+
+def seconds_until_tomorrow():
+    return max(1, int((end_of_today() - timezone.now()).total_seconds()))
+
+
 def issue_token(user):
-    return signing.TimestampSigner(salt=CARD_SALT).sign(str(user.pk))
+    """QR del día: siempre el mismo durante el día (Bogotá) y distinto al siguiente."""
+    return signing.Signer(salt=CARD_SALT).sign(f"{user.pk}:{bogota_today().isoformat()}")
 
 
 def issue_code(user):
-    """Código de 6 dígitos único entre los vigentes. Se renueva con cada token."""
+    """Código de 6 dígitos del día, único entre los vigentes. Se mantiene hasta medianoche."""
     now = timezone.now()
     CardCode.objects.filter(expires_at__lt=now).delete()
+    current = CardCode.objects.filter(user=user, expires_at__gt=now).first()
+    if current:
+        return current.code
     taken = set(CardCode.objects.values_list("code", flat=True))
     code = f"{secrets.randbelow(1_000_000):06d}"
     while code in taken:
         code = f"{secrets.randbelow(1_000_000):06d}"
-    CardCode.objects.update_or_create(
-        user=user, defaults={"code": code, "expires_at": now + timedelta(seconds=TOKEN_TTL_SECONDS)}
-    )
+    CardCode.objects.update_or_create(user=user, defaults={"code": code, "expires_at": end_of_today()})
     return code
 
 
@@ -137,12 +148,13 @@ def user_from_token(token):
     from apps.users.models import User
 
     try:
-        raw = signing.TimestampSigner(salt=CARD_SALT).unsign(token, max_age=TOKEN_TTL_SECONDS)
-    except signing.SignatureExpired:
-        raise CardError("expired", "Código vencido. Pídele a la usuaria que lo renueve.")
-    except signing.BadSignature:
+        raw = signing.Signer(salt=CARD_SALT).unsign(token)
+        user_id, day = raw.split(":")
+    except (signing.BadSignature, ValueError):
         raise CardError("invalid", "Código no válido.")
-    user = User.objects.filter(pk=raw).first()
+    if day != bogota_today().isoformat():
+        raise CardError("expired", "Código vencido. Pídele a la usuaria que lo renueve.")
+    user = User.objects.filter(pk=user_id).first()
     if user is None:
         raise CardError("invalid", "Código no válido.")
     return user

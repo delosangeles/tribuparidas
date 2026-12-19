@@ -186,3 +186,24 @@ export interface EventStats {
     ranking: { id: number; name: string; visits: number; clicks: number; discounts: number }[];
   };
 }
+
+export interface EventSummaryGroup {
+  name: string;
+  people: { id: number; name: string; whatsapp: string; answers: Record<string, unknown>; status: EventRegistrationStatus; counts: Record<string, number> }[];
+  totals: Record<string, number>;
+}
+
+export interface EventSummary {
+  groups: EventSummaryGroup[];
+  others: { id: number; name: string; whatsapp: string; answers: Record<string, unknown>; group: string; answer: string; counts: Record<string, number> }[];
+  number_fields: { id: number; label: string }[];
+  totals: Record<string, number>;
+  people: number;
+}
+
+/** Lo que el equipo escribe al agregar o corregir a alguien; `answers` va por id de campo (vacío = borrar la respuesta). */
+export interface TeamPersonPayload {
+  name: string;
+  whatsapp: string;
+  answers: Record<string, unknown>;
+}

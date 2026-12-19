@@ -5,6 +5,24 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ---
 
+## 2026-12-19
+
+### Mi tarjeta: QR y código del día, y descuento directo al escanear
+- **QR y código diarios:** el QR (`issue_token`, firma sin hora + fecha de Bogotá) y el código de 6 dígitos son los mismos todo el día y cambian a la medianoche de Bogotá; los de ayer responden «vencido». `expires_in` ahora son los segundos hasta medianoche. En `/mi-tarjeta` se quitó la barra y la renovación cada 90 s (solo se vuelve a pedir al cambiar el día).
+- **Descuento directo:** nuevo `POST /api/portal/businesses/<id>/redeem/` (`RedeemView`) con `{token | code}`: valida y registra el canje en un paso. `/portal/escanear` ya no muestra la previsualización: al leer el QR o pulsar «Aplicar descuento» con el código se aplica y sale «¡Descuento aplicado!». Se mantiene «una vez al día por emprendimiento» (restricción de base de datos). Los endpoints `redeem/preview/` y `redeem/confirm/` siguen existiendo en el servidor (sin uso en la página) por compatibilidad.
+- **Pruebas:** `apps/portal` 85 (nuevas: mismo QR/código todo el día y cambio al siguiente; canje directo). Frontend sin cambios de pruebas.
+- **Pendiente:** desplegar. Al desplegar, los QR/códigos vigentes se reemplazan por los del día en cuanto cada usuaria abre su tarjeta. Sin migraciones.
+
+### Eventos: pestaña «Resumen y mensajes» (listas por sede para WhatsApp)
+Pedido a partir del evento «Cierre de año – Abrazo de Tribu» (listas de asistentes de Cali y de Palmira).
+- **Qué hace** (`/admin/eventos` → evento → «Resumen y mensajes»): se elige por qué campo de opciones separar (ej. «En qué sede»), qué respuestas cuentan (ej. «Asistirán?» = «Sí») y qué campo numérico cuenta personas. Muestra totales por campo numérico (general y por grupo), genera un mensaje de WhatsApp por grupo (editable, «Copiar» y «Abrir en WhatsApp») y lista aparte a quienes quedaron fuera («Aún no sé», «No»). Las rechazadas nunca cuentan; opción de contar solo aprobadas.
+- **Backend:** `apps/events/summary.py` y acción `GET /api/admin/events/<id>/summary/` (mismo permiso «ver» de eventos; solo lee). Pruebas en `apps/events/test_summary.py`.
+- **Frontend:** `components/events/EventSummary.vue`, `utils/eventSummary.ts` (arma el texto) con `tests/utils/eventSummary.test.ts`, `eventsService.summary`.
+- **Agregar y corregir personas a mano** (misma pestaña, sección «Personas»): «Agregar persona» crea una inscripción aprobada sin formulario (WhatsApp opcional, nota «Agregada por el equipo»); «Editar» cambia nombre, WhatsApp y respuestas (p. ej. poner «No» en «Asistirán?» para quien ya no va, o pasar a «Sí» a quien estaba en «Aún no sé») y el resumen se recalcula; «Eliminar» solo con permiso de borrar. Endpoints `POST /api/admin/events/<id>/add-person/` y `POST /api/admin/event-registrations/<id>/edit-person/` (permiso «editar» de eventos; `clean_team_entry` en `registration.py`). Solo campos de Sí/No, opciones, número y texto; archivos y opciones del sistema no se editan a mano.
+- **Pendiente:** desplegar (backend y frontend). Sin migraciones.
+
+---
+
 ## 2026-12-06
 
 ### Estadísticas por módulo en la analítica y los reportes mensuales, con control de despliegues

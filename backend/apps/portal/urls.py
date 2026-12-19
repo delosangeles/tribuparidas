@@ -29,6 +29,7 @@ from .views import (
     RedeemConfirmView,
     RedeemExternalView,
     RedeemPreviewView,
+    RedeemView,
     RequestMemberConversionView,
 )
 
@@ -65,6 +66,7 @@ urlpatterns = [
     path(f"{base}/team/", PortalTeamView.as_view(), name="portal-team"),
     path(f"{base}/team/<int:pk>/", PortalTeamDetailView.as_view(), name="portal-team-detail"),
     path(f"{base}/members/", PortalMembersView.as_view(), name="portal-members"),
+    path(f"{base}/redeem/", RedeemView.as_view(), name="portal-redeem"),
     path(f"{base}/redeem/preview/", RedeemPreviewView.as_view(), name="portal-redeem-preview"),
     path(f"{base}/redeem/external/", RedeemExternalView.as_view(), name="portal-redeem-external"),
     path(f"{base}/redeem/confirm/", RedeemConfirmView.as_view(), name="portal-redeem-confirm"),

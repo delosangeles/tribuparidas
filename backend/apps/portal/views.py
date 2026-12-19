@@ -72,7 +72,7 @@ from .services import (
     make_ticket,
     read_ticket,
     resolve_user,
-    TOKEN_TTL_SECONDS,
+    seconds_until_tomorrow,
     validate_redemption,
 )
 
@@ -414,43 +414,59 @@ class RedeemPreviewView(PortalBusinessMixin, APIView):
         )
 
 
+def _redeem_now(request, business, find_user):
+    """Valida y registra el descuento en un solo paso. La restricción única de la base
+    de datos impide dos canjes el mismo día aunque lleguen a la vez."""
+    user = None
+    try:
+        user = find_user()
+        benefit = validate_redemption(user, business)
+        with transaction.atomic():
+            redemption = DiscountRedemption.objects.create(
+                user=user,
+                business=business,
+                percentage=benefit.percentage,
+                redeemed_by=request.user,
+                local_date=bogota_today(),
+            )
+    except CardError as error:
+        return _card_error_response(error, user)
+    except IntegrityError:
+        return _card_error_response(CardError("already_used", "Descuento ya usado hoy."), user)
+    MemberNotice.objects.create(
+        user=user, message=f"Se aplicó tu descuento del {redemption.percentage}% en {business.name}. ¡Disfrútalo!"
+    )
+    log_activity(
+        request.user, "discount_redeemed",
+        f"{request.user.email} aplicó {redemption.percentage}% a {user.get_full_name()} en «{business.name}».",
+        target=business,
+    )
+    return Response(
+        {"detail": "Descuento aplicado.", "percentage": redemption.percentage, "member": {"name": user.get_full_name()}},
+        status=status.HTTP_201_CREATED,
+    )
+
+
+class RedeemView(PortalBusinessMixin, APIView):
+    """POST {token | code} — lee el QR o el código y aplica el descuento directo (sin paso de confirmación)."""
+
+    write_requires_owner = False  # las vendedoras también escanean
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "portal_redeem"
+
+    def post(self, request, business_id):
+        return _redeem_now(request, self.business, lambda: resolve_user(request.data.get("token"), request.data.get("code")))
+
+
 class RedeemConfirmView(PortalBusinessMixin, APIView):
-    """POST {ticket} — registra el canje. La restricción única de la base de
-    datos impide dos canjes el mismo día aunque lleguen a la vez."""
+    """POST {ticket} — registra el canje de una previsualización (flujo anterior de dos pasos)."""
 
     write_requires_owner = False
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "portal_redeem"
 
     def post(self, request, business_id):
-        user = None
-        try:
-            user = read_ticket(request.data.get("ticket", ""), self.business)
-            benefit = validate_redemption(user, self.business)
-            with transaction.atomic():
-                redemption = DiscountRedemption.objects.create(
-                    user=user,
-                    business=self.business,
-                    percentage=benefit.percentage,
-                    redeemed_by=request.user,
-                    local_date=bogota_today(),
-                )
-        except CardError as error:
-            return _card_error_response(error, user)
-        except IntegrityError:
-            return _card_error_response(CardError("already_used", "Descuento ya usado hoy."), user)
-        MemberNotice.objects.create(
-            user=user, message=f"Se aplicó tu descuento del {redemption.percentage}% en {self.business.name}. ¡Disfrútalo!"
-        )
-        log_activity(
-            request.user, "discount_redeemed",
-            f"{request.user.email} aplicó {redemption.percentage}% a {user.get_full_name()} en «{self.business.name}».",
-            target=self.business,
-        )
-        return Response(
-            {"detail": "Descuento aplicado.", "percentage": redemption.percentage, "member": {"name": user.get_full_name()}},
-            status=status.HTTP_201_CREATED,
-        )
+        return _redeem_now(request, self.business, lambda: read_ticket(request.data.get("ticket", ""), self.business))
 
 
 class RedeemExternalView(PortalBusinessMixin, APIView):
@@ -549,7 +565,7 @@ class MyCardView(APIView):
             "benefits": benefits,
         }
         if not blockers:
-            data.update({"token": issue_token(user), "code": issue_code(user), "expires_in": TOKEN_TTL_SECONDS})
+            data.update({"token": issue_token(user), "code": issue_code(user), "expires_in": seconds_until_tomorrow()})
         return Response(data)
 
 
