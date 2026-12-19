@@ -205,7 +205,7 @@ def clean_team_entry(event, data, registration=None):
     if not name:
         errors["name"] = "Escribe el nombre."
     whatsapp = str(data.get("whatsapp", registration.whatsapp if registration else "") or "").strip()
-    if whatsapp:
+    if whatsapp and not (registration and whatsapp == registration.whatsapp):  # lo ya guardado no se vuelve a validar
         try:
             whatsapp = clean_phone(whatsapp)
         except DjangoValidationError as error:

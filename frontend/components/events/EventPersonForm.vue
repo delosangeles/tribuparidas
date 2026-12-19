@@ -5,7 +5,7 @@ import type { EventField, FoundMember, TeamPersonPayload } from "~/types";
 /** Agregar o corregir una persona a mano (sin pasar por el formulario público). */
 const props = defineProps<{
   fields: EventField[];
-  initial?: { name: string; whatsapp: string; answers: Record<string, unknown> } | null;
+  initial?: { name: string; whatsapp: string; linked?: boolean; answers: Record<string, unknown> } | null;
   /** Al agregar, la persona se busca entre las de la página (su nombre y WhatsApp vienen de ahí). */
   eventId?: number;
   saving?: boolean;
@@ -19,6 +19,8 @@ const editable = computed(() => props.fields.filter((f) => f.is_active && KINDS.
 const name = ref(props.initial?.name ?? "");
 const whatsapp = ref(props.initial?.whatsapp ?? "");
 // Agregar: se elige a alguien de la página; solo si no está se escribe a mano.
+// Con cuenta en la página, nombre y WhatsApp vienen de la cuenta.
+const linked = computed(() => !!props.initial?.linked);
 const searchMode = computed(() => !props.initial && !!props.eventId);
 const manual = ref(false);
 const query = ref("");
@@ -94,12 +96,13 @@ function submit() {
     <template v-else>
       <label class="text-sm">
         <span class="text-muted">Nombre</span>
-        <input v-model="name" required maxlength="200" class="input mt-1 w-full" />
+        <input v-model="name" required maxlength="200" class="input mt-1 w-full" :readonly="linked" :class="linked && 'bg-gray-50 text-muted'" />
       </label>
       <label class="text-sm">
-        <span class="text-muted">WhatsApp (opcional)</span>
-        <input v-model="whatsapp" inputmode="tel" class="input mt-1 w-full" placeholder="300 123 4567" />
+        <span class="text-muted">WhatsApp{{ linked ? "" : " (opcional)" }}</span>
+        <input v-model="whatsapp" inputmode="tel" class="input mt-1 w-full" placeholder="300 123 4567" :readonly="linked" :class="linked && 'bg-gray-50 text-muted'" />
       </label>
+      <p v-if="linked" class="text-xs text-muted sm:col-span-2">Es una cuenta de la página: el nombre y el WhatsApp salen de su perfil y no se editan aquí.</p>
       <button v-if="searchMode" type="button" class="text-left text-xs text-gold sm:col-span-2" @click="manual = false">Mejor buscarla en la página</button>
     </template>
     <label v-for="f in editable" :key="f.id" class="text-sm">

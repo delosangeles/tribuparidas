@@ -203,13 +203,13 @@ export interface EventStats {
 
 export interface EventSummaryGroup {
   name: string;
-  people: { id: number; name: string; whatsapp: string; answers: Record<string, unknown>; status: EventRegistrationStatus; counts: Record<string, number> }[];
+  people: { id: number; name: string; whatsapp: string; linked: boolean; answers: Record<string, unknown>; status: EventRegistrationStatus; counts: Record<string, number> }[];
   totals: Record<string, number>;
 }
 
 export interface EventSummary {
   groups: EventSummaryGroup[];
-  others: { id: number; name: string; whatsapp: string; answers: Record<string, unknown>; group: string; answer: string; counts: Record<string, number> }[];
+  others: { id: number; name: string; whatsapp: string; linked: boolean; answers: Record<string, unknown>; group: string; answer: string; counts: Record<string, number> }[];
   number_fields: { id: number; label: string }[];
   totals: Record<string, number>;
   people: number;

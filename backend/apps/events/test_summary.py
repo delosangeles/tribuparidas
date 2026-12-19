@@ -146,3 +146,18 @@ def test_old_attendance_question_is_converted_by_the_migration():
     other.refresh_from_db()
     assert field.kind == "attendance" and other.kind == "choice"
     assert sorted(r.answers[str(field.id)] for r in event.registrations.all()) == ["Aún no sé", "No puedo", "Sí, obvio"]
+
+
+def test_linked_registration_keeps_the_account_name_and_whatsapp(api, cierre):
+    event, asistira, *_ = cierre
+    member = get_user_model().objects.create_user(email="lu@x.com", password="ClaveSegura123", first_name="Lucía", last_name="Gómez", whatsapp="+57 300 999 8877")
+    pk = api.post(f"/api/admin/events/{event.id}/add-person/", {"user": member.id}, format="json").data["id"]
+    res = api.post(f"/api/admin/event-registrations/{pk}/edit-person/", {"name": "Otro", "whatsapp": "123", "answers": {str(asistira.id): "No"}}, format="json")
+    assert res.status_code == 200
+    registration = EventRegistration.objects.get(pk=pk)
+    assert (registration.name, registration.whatsapp, registration.answers[str(asistira.id)]) == ("Lucía Gómez", "+57 300 999 8877", "No")
+    # Sin cuenta sí se edita a mano.
+    free = EventRegistration.objects.get(event=event, name="Ana")
+    api.post(f"/api/admin/event-registrations/{free.id}/edit-person/", {"name": "Ana María"}, format="json")
+    free.refresh_from_db()
+    assert free.name == "Ana María"

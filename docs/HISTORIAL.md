@@ -7,6 +7,10 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-19
 
+### Eventos: nombre y WhatsApp de una inscrita con cuenta no se editan a mano
+- En «Resumen y mensajes» → «Editar», si la inscripción está enlazada a una cuenta de la página, nombre y WhatsApp salen en solo lectura y el servidor los toma de la cuenta (`edit_person`); las respuestas del formulario sí se editan. Sin cuenta se editan como antes. Además, un WhatsApp ya guardado no se revalida si no cambia.
+- Se agregaron 27 personas al evento «Capacitación de la Tribu – Ventas por WhatsApp» (id 4) con nombre y WhatsApp de su cuenta; quedaron fuera Cris Sandoval, Jessica Cardona, Lesly y Dayana Gonzalez por no tener cuenta clara.
+
 ### Historial de cambios: filtro «Solo descuentos aplicados»
 - `/admin/activity` tiene un selector «Todas las acciones / Solo descuentos aplicados» (suma los descuentos a usuarias y a clientes externos) que se combina con el buscador; API `GET /api/admin/activity-log/?group=descuentos` (`ActivityLogViewSet.ACTION_GROUPS`). Las dos acciones ahora tienen nombre legible en la tabla. Prueba en `apps/core/tests.py`. Pendiente: desplegar (solo código, sin migraciones).
 

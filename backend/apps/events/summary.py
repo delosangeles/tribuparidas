@@ -56,14 +56,14 @@ def event_summary(event, group_field=None, filter_field=None, filter_values=(), 
         name = answer_label(answers.get(str(group_field.id))) if group_field else "Todos"
         if filter_field and answer_label(answers.get(str(filter_field.id))) not in wanted:
             others.append({
-                "id": registration.id, "name": registration.name, "whatsapp": registration.whatsapp, "answers": answers, "group": name,
+                "id": registration.id, "name": registration.name, "whatsapp": registration.whatsapp, "linked": registration.user_id is not None, "answers": answers, "group": name,
                 "answer": answer_label(answers.get(str(filter_field.id))),
                 "counts": {str(f.id): _number(answers.get(str(f.id))) for f in numbers},
             })
             continue
         counts = {str(f.id): _number(answers.get(str(f.id))) for f in numbers}
         target = group(name)
-        target["people"].append({"id": registration.id, "name": registration.name, "whatsapp": registration.whatsapp, "answers": answers, "status": registration.status, "counts": counts})
+        target["people"].append({"id": registration.id, "name": registration.name, "whatsapp": registration.whatsapp, "linked": registration.user_id is not None, "answers": answers, "status": registration.status, "counts": counts})
         for key, value in counts.items():
             target["totals"][key] += value
 

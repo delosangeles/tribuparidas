@@ -363,7 +363,13 @@ class AdminRegistrationViewSet(
     def edit_person(self, request, pk=None):
         """Corrige nombre, WhatsApp o respuestas de una inscrita (p. ej. «ya no va»)."""
         registration = self.get_object()
-        data = clean_team_entry(registration.event, request.data, registration)
+        payload = request.data
+        if registration.user_id:
+            # Con cuenta en la página, el nombre y el WhatsApp son los de la cuenta: no se editan a mano.
+            payload = {"answers": request.data.get("answers")}
+        data = clean_team_entry(registration.event, payload, registration)
+        if registration.user_id:
+            data["name"], data["whatsapp"] = registration.user.get_full_name(), registration.user.whatsapp
         registration.name, registration.whatsapp, registration.answers = data["name"], data["whatsapp"], data["answers"]
         registration.save(update_fields=["name", "whatsapp", "answers", "updated_at"])
         return Response({"id": registration.id})
