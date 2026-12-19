@@ -6,6 +6,7 @@ import type {
   EventStats,
   EventSummary,
   TeamPersonPayload,
+  FoundMember,
   EventMemoriesPage,
   AdminEventPayload,
   EventField,
@@ -43,6 +44,9 @@ export const eventsService = {
     return useApi().get<EventSummary>(`/admin/events/${id}/summary/`, { params: query });
   },
 
+  findMembers(id: number, q: string) {
+    return useApi().get<FoundMember[]>(`/admin/events/${id}/find-members/`, { params: { q } });
+  },
   addPerson(id: number, payload: TeamPersonPayload) {
     return useApi().post<{ id: number }>(`/admin/events/${id}/add-person/`, payload);
   },

@@ -219,7 +219,7 @@ const waLink = (m: { group: { name: string }; text: string }) => `https://wa.me/
           </button>
         </div>
         <p class="text-xs text-muted">Corrige lo que respondió alguien (por ejemplo, «ya no va») o suma a quien no pasó por el formulario; el resumen y los mensajes se actualizan solos.</p>
-        <EventPersonForm v-if="adding" class="mt-2" :fields="fields" :saving="saving" submit-label="Agregar" @submit="savePerson($event)" @cancel="adding = false" />
+        <EventPersonForm v-if="adding" class="mt-2" :event-id="event.id" :fields="fields" :saving="saving" submit-label="Agregar" @submit="savePerson($event)" @cancel="adding = false" />
         <div v-for="g in summary.groups" :key="`p-${g.name}`" class="mt-3">
           <p v-if="groupField" class="text-sm font-medium text-ink">{{ g.name }}</p>
           <ul class="mt-1 space-y-1 text-sm">

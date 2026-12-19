@@ -203,7 +203,16 @@ export interface EventSummary {
 
 /** Lo que el equipo escribe al agregar o corregir a alguien; `answers` va por id de campo (vacío = borrar la respuesta). */
 export interface TeamPersonPayload {
+  /** Cuenta de la página: el servidor toma de ahí el nombre y el WhatsApp. */
+  user?: number;
   name: string;
   whatsapp: string;
   answers: Record<string, unknown>;
+}
+
+export interface FoundMember {
+  id: number;
+  name: string;
+  whatsapp: string;
+  already: boolean;
 }

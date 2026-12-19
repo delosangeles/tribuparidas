@@ -88,3 +88,21 @@ def test_team_entry_validates(api, cierre):
     assert api.post(url, {"name": "X", "whatsapp": "123"}, format="json").status_code == 400
     assert api.post(url, {"name": "X", "whatsapp": "3001234567"}, format="json").status_code == 201
     assert APIClient().post(url, {"name": "X"}, format="json").status_code in (401, 403)
+
+
+def test_team_adds_a_member_with_name_and_whatsapp_from_the_page(api, cierre):
+    event, asistira, adultas, sede = cierre
+    member = get_user_model().objects.create_user(email="mar@x.com", password="ClaveSegura123", first_name="María", last_name="Pérez", whatsapp="+57 300 111 2233")
+    found = api.get(f"/api/admin/events/{event.id}/find-members/", {"q": "maria pe"}).json()
+    assert [m["name"] for m in found] == ["María Pérez"] and found[0]["already"] is False
+    assert [m["id"] for m in api.get(f"/api/admin/events/{event.id}/find-members/", {"q": "3001112233"}).json()] == [member.id]
+    assert api.get(f"/api/admin/events/{event.id}/find-members/", {"q": "m"}).json() == []
+
+    res = api.post(f"/api/admin/events/{event.id}/add-person/", {"user": member.id, "name": "Otro nombre", "whatsapp": "999", "answers": {str(asistira.id): "Si"}}, format="json")
+    assert res.status_code == 201
+    registration = EventRegistration.objects.get(pk=res.data["id"])
+    assert (registration.user, registration.name, registration.whatsapp) == (member, "María Pérez", "+57 300 111 2233")
+    # No se repite la misma persona en el evento.
+    assert api.post(f"/api/admin/events/{event.id}/add-person/", {"user": member.id}, format="json").status_code == 400
+    assert api.get(f"/api/admin/events/{event.id}/find-members/", {"q": "maria"}).json()[0]["already"] is True
+    assert api.post(f"/api/admin/events/{event.id}/add-person/", {"user": 99999}, format="json").status_code == 400

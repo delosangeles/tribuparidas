@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -13,7 +14,7 @@ from apps.tesoreria.services import record_event_payment, void_event_payment
 
 from .models import Event, EventField, EventRegistration
 from .registration import clean_team_entry
-from .services import resolve_payment_status, whatsapp_messages
+from .services import normalize_text, resolve_payment_status, whatsapp_messages
 from .stats import event_stats
 from .summary import event_summary
 
@@ -21,7 +22,7 @@ from .summary import event_summary
 # acciones que tenga marcadas y solo en los eventos que le asignaron (`apps/access`).
 EventsPermission = module_permission(
     "eventos",
-    {"list": "view", "retrieve": "view", "stats": "view", "summary": "view", "add_person": "edit", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
+    {"list": "view", "retrieve": "view", "stats": "view", "summary": "view", "add_person": "edit", "find_members": "edit", "create": "add", "update": "edit", "partial_update": "edit", "destroy": "delete", "reorder_fields": "edit"},
 )
 EventFieldsPermission = module_permission(
     "eventos",
@@ -130,14 +131,51 @@ class AdminEventViewSet(viewsets.ModelViewSet):
         )
         return Response(data)
 
+    @action(detail=True, methods=["get"], url_path="find-members")
+    def find_members(self, request, pk=None):
+        """Busca usuarias de la página por nombre, correo o WhatsApp para agregarlas al evento."""
+        event = self.get_object()
+        text = (request.query_params.get("q") or "").strip()
+        if len(text) < 2:
+            return Response([])
+        # Sin tildes ni mayúsculas, y cada palabra debe aparecer en nombre, apellido o correo («maria pe» encuentra a María Pérez).
+        words = normalize_text(text).split()
+        digits = "".join(ch for ch in text if ch.isdigit())
+        taken = set(event.registrations.exclude(user=None).values_list("user_id", flat=True))
+        found = []
+        for u in get_user_model().objects.filter(is_active=True, account_type="member").order_by("first_name", "last_name"):
+            haystack = normalize_text(f"{u.first_name} {u.last_name} {u.email}")
+            by_phone = len(digits) >= 3 and digits in "".join(ch for ch in u.whatsapp if ch.isdigit())
+            if by_phone or all(w in haystack for w in words):
+                found.append(u)
+            if len(found) == 10:
+                break
+        users = found
+        return Response([
+            {"id": u.id, "name": u.get_full_name(), "whatsapp": u.whatsapp, "already": u.id in taken} for u in users
+        ])
+
     @action(detail=True, methods=["post"], url_path="add-person")
     def add_person(self, request, pk=None):
         """El equipo agrega a alguien sin que llene el formulario (queda aprobada).
         Body: {"name", "whatsapp"?, "answers": {"<id campo>": valor}}."""
         event = self.get_object()
-        data = clean_team_entry(event, request.data)
+        member = None
+        if request.data.get("user"):
+            # Nombre y WhatsApp salen de la cuenta de la página, no de lo que mande el navegador.
+            member = get_user_model().objects.filter(pk=request.data.get("user"), is_active=True, account_type="member").first()
+            if member is None:
+                raise serializers.ValidationError({"user": "Esa persona no está en la página."})
+            if event.registrations.filter(user=member).exists():
+                raise serializers.ValidationError({"user": f"{member.get_full_name()} ya está inscrita en este evento."})
+            payload = {"answers": request.data.get("answers"), "name": member.get_full_name(), "whatsapp": ""}
+        else:
+            payload = request.data
+        data = clean_team_entry(event, payload)
+        if member:
+            data["whatsapp"] = member.whatsapp
         registration = EventRegistration(
-            event=event, name=data["name"], whatsapp=data["whatsapp"], answers=data["answers"],
+            event=event, user=member, name=data["name"], whatsapp=data["whatsapp"], answers=data["answers"],
             status=EventRegistration.Status.APPROVED, admin_notes="Agregada por el equipo.",
             reviewed_by=request.user, reviewed_at=timezone.now(),
         )

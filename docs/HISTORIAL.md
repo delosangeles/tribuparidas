@@ -7,6 +7,9 @@ Bitácora de lo que se hace en el proyecto, de lo más reciente a lo más antigu
 
 ## 2026-12-19
 
+### Eventos: agregar personas desde las usuarias de la página
+- «Agregar persona» ahora busca entre las usuarias activas (nombre, correo o WhatsApp, sin tildes) con `GET /api/admin/events/<id>/find-members/`; al elegir una, el servidor toma de su cuenta el nombre y el WhatsApp (no lo que mande el navegador) y enlaza la inscripción a su usuaria. No permite repetirla en el mismo evento. Si no está en la página, «Escribirla a mano» conserva el modo anterior. Las respuestas del formulario siguen siendo manuales. Pendiente: desplegar (sin migraciones).
+
 ### Mi tarjeta: QR y código del día, y descuento directo al escanear
 - **QR y código diarios:** el QR (`issue_token`, firma sin hora + fecha de Bogotá) y el código de 6 dígitos son los mismos todo el día y cambian a la medianoche de Bogotá; los de ayer responden «vencido». `expires_in` ahora son los segundos hasta medianoche. En `/mi-tarjeta` se quitó la barra y la renovación cada 90 s (solo se vuelve a pedir al cambiar el día).
 - **Descuento directo:** nuevo `POST /api/portal/businesses/<id>/redeem/` (`RedeemView`) con `{token | code}`: valida y registra el canje en un paso. `/portal/escanear` ya no muestra la previsualización: al leer el QR o pulsar «Aplicar descuento» con el código se aplica y sale «¡Descuento aplicado!». Se mantiene «una vez al día por emprendimiento» (restricción de base de datos). Los endpoints `redeem/preview/` y `redeem/confirm/` siguen existiendo en el servidor (sin uso en la página) por compatibilidad.
